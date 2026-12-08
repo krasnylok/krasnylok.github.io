@@ -25,10 +25,15 @@
 
   body {
     background-color: #ffffff;
-    background-image:
-      linear-gradient(rgba(0,0,0,0.08) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,0,0,0.08) 1px, transparent 1px);
-    background-size: 25px 25px;
+  }
+
+  #grid {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: block;
+    pointer-events: none;
+    z-index: 0;
   }
 
   #board {
@@ -58,7 +63,7 @@
     background: rgba(0, 0, 0, 0.18);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.22s ease;
+    transition: opacity 0.26s ease;
     z-index: 5;
   }
 
@@ -74,8 +79,8 @@
     border-radius: 50%;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
-    z-index: 40;
+    transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 9;
     box-sizing: border-box;
     width: 3px;
     height: 3px;
@@ -105,9 +110,8 @@
       0 20px 40px -12px rgba(0, 0, 0, 0.08);
     z-index: 10;
     transition:
-      transform 0.16s cubic-bezier(0.4, 0, 0.2, 1),
-      opacity 0.12s ease,
-      border-radius 0.22s ease;
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.18s ease;
     opacity: 1;
     pointer-events: auto;
     overflow: hidden;
@@ -141,8 +145,8 @@
       0 20px 40px -12px rgba(0, 0, 0, 0.08);
     z-index: 10;
     transition:
-      transform 0.16s cubic-bezier(0.4, 0, 0.2, 1),
-      opacity 0.12s ease;
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.18s ease;
     opacity: 1;
     pointer-events: auto;
   }
@@ -179,7 +183,6 @@
     height: 24px;
     pointer-events: none;
   }
-  .fab-dock button:hover { background: #f2f2f2; }
   .fab-dock button:active {
     transform: scale(0.86);
     transition:
@@ -189,14 +192,13 @@
       border-color 0.18s ease;
   }
   .fab-dock button:disabled { opacity: 0.3; cursor: default; background: #ffffff; }
-  .fab-dock button:disabled:hover { background: #ffffff; }
   .fab-dock button:disabled:active { transform: none; }
 
   .tools {
     display: flex;
     align-items: center;
     gap: 5px;
-    transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     white-space: nowrap;
     opacity: 1;
     transform: translateY(0);
@@ -232,7 +234,7 @@
     opacity: 0;
     transform: translateY(10px);
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     box-sizing: border-box;
   }
 
@@ -241,8 +243,8 @@
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
-    transition: opacity 0.26s ease 0.05s,
-                transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
+    transition: opacity 0.28s ease 0.04s,
+                transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
   }
 
   .settings-row {
@@ -291,8 +293,6 @@
     height: 30px;
   }
 
-  .dock button:hover { background: #f2f2f2; }
-
   .dock button.active {
     background: #1a1a1a;
     color: #ffffff;
@@ -305,9 +305,6 @@
     background: #ffffff;
   }
 
-  .dock button:disabled:hover { background: #ffffff; }
-
-  /* Прожатие: быстрое сжатие, отпускание — с пружинкой */
   .dock button:active {
     transform: scale(0.86);
     transition:
@@ -388,11 +385,7 @@
     border-radius: 50%;
     margin-top: -6px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-    transition: transform 0.12s ease;
-  }
-
-  .settings-row input[type="range"]:hover::-webkit-slider-thumb {
-    transform: scale(1.1);
+    transition: transform 0.14s ease, background 0.14s ease;
   }
 
   .settings-row input[type="range"]:active::-webkit-slider-thumb {
@@ -437,6 +430,7 @@
     scrollbar-width: none;
     overscroll-behavior-x: contain;
     touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
     box-sizing: border-box;
   }
 
@@ -455,24 +449,12 @@
     padding: 0;
     cursor: pointer;
     position: relative;
-    transition:
-      filter 0.12s ease,
-      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .dock .color-swatch:hover {
-    filter: brightness(1.12);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .dock .color-swatch:active {
     transform: scale(0.88);
-    transition: filter 0.12s ease, transform 0.07s ease-out;
-  }
-
-  .dock .color-swatch.active {
-    box-shadow:
-      inset 0 0 0 2.5px #ffffff,
-      inset 0 0 0 4.5px rgba(0, 0, 0, 0.55);
+    transition: transform 0.07s ease-out;
   }
 
   .dock .color-swatch.active::after {
@@ -485,7 +467,9 @@
     border-left: 2.5px solid #ffffff;
     border-bottom: 2.5px solid #ffffff;
     transform: translate(-50%, -62%) rotate(-45deg);
-    filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.6));
+    filter:
+      drop-shadow(0 0 1px rgba(0, 0, 0, 0.85))
+      drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.55));
   }
 
   .dock .color-swatch.custom {
@@ -507,7 +491,7 @@
     pointer-events: none;
   }
 
-  /* ---------- Модальные окна (выбор цвета и подтверждение) ---------- */
+  /* ---------- Модальные окна ---------- */
   .color-modal {
     position: fixed;
     inset: 0;
@@ -525,7 +509,7 @@
     inset: 0;
     background: rgba(0, 0, 0, 0.5);
     opacity: 0;
-    transition: opacity 0.28s ease;
+    transition: opacity 0.3s ease;
   }
 
   .color-modal.open .cm-backdrop { opacity: 1; }
@@ -537,7 +521,7 @@
     padding: 14px;
     background: #141416;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 20px;
+    border-radius: 28px;
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
     display: flex;
     flex-direction: column;
@@ -570,11 +554,61 @@
     line-height: 1.45;
   }
 
+  /* ---------- Пикер цвета ---------- */
+  .cp-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 2px 2px;
+  }
+
+  .cp-preview {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: background 0.06s linear;
+  }
+
+  .cp-hex {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.85);
+    font-variant-numeric: tabular-nums;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 0 9px;
+    height: 32px;
+    width: 96px;
+    box-sizing: border-box;
+    outline: none;
+    caret-color: #ffffff;
+    text-transform: uppercase;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .cp-hex:focus {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+
   .cp-area {
     position: relative;
     width: 100%;
-    height: 150px;
-    border-radius: 12px;
+    height: 160px;
+    border-radius: 14px;
     touch-action: none;
     cursor: crosshair;
     box-sizing: border-box;
@@ -584,7 +618,7 @@
   .cp-hue {
     position: relative;
     width: 100%;
-    height: 18px;
+    height: 20px;
     border-radius: 999px;
     background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
     touch-action: none;
@@ -597,13 +631,13 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 14px;
-    height: 14px;
-    border: 2px solid #ffffff;
+    width: 16px;
+    height: 16px;
+    border: 2.5px solid #ffffff;
     border-radius: 50%;
     box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.35),
-      0 1px 3px rgba(0, 0, 0, 0.3);
+      0 0 0 1px rgba(0, 0, 0, 0.4),
+      0 2px 6px rgba(0, 0, 0, 0.35);
     transform: translate(-50%, -50%);
     pointer-events: none;
   }
@@ -636,10 +670,11 @@
   .cm-cancel:hover { background: #36363c; }
 
   .cm-save {
-    background: #2b7cf6;
+    background: #ffffff;
+    color: #1a1a1a;
   }
 
-  .cm-save:hover { background: #4a92ff; }
+  .cm-save:hover { background: #f2f2f2; }
 
   @media (min-width: 2200px) {
     .dock { padding: 10px; bottom: 22px; }
@@ -661,10 +696,12 @@
     .settings-row input[type="range"]::-moz-range-track { height: 8px; }
     .settings-row input[type="range"]::-moz-range-progress { height: 8px; }
     .settings-row input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
-    .cm-panel { width: 320px; padding: 18px; border-radius: 24px; gap: 14px; }
-    .cp-area { height: 190px; border-radius: 14px; }
-    .cp-hue { height: 22px; }
-    .cp-dot { width: 18px; height: 18px; }
+    .cm-panel { width: 320px; padding: 18px; border-radius: 34px; gap: 14px; }
+    .cp-preview { width: 40px; height: 40px; border-radius: 12px; }
+    .cp-hex { height: 40px; width: 112px; font-size: 16px; border-radius: 11px; padding: 0 11px; }
+    .cp-area { height: 200px; border-radius: 16px; }
+    .cp-hue { height: 24px; }
+    .cp-dot { width: 20px; height: 20px; border-width: 3px; }
     .cm-btn { height: 48px; font-size: 15px; border-radius: 12px; }
     .fab-dock { padding: 10px; bottom: 22px; left: 22px; }
     .fab-dock button { width: 60px; height: 60px; }
@@ -691,10 +728,12 @@
     .settings-row input[type="range"]::-moz-range-track { height: 5px; }
     .settings-row input[type="range"]::-moz-range-progress { height: 5px; }
     .settings-row input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; }
-    .cm-panel { width: 232px; padding: 12px; border-radius: 16px; gap: 10px; }
-    .cp-area { height: 122px; border-radius: 10px; }
-    .cp-hue { height: 15px; }
-    .cp-dot { width: 12px; height: 12px; }
+    .cm-panel { width: 232px; padding: 12px; border-radius: 24px; gap: 10px; }
+    .cp-preview { width: 28px; height: 28px; border-radius: 8px; }
+    .cp-hex { height: 28px; width: 84px; font-size: 12.5px; border-radius: 8px; padding: 0 8px; }
+    .cp-area { height: 130px; border-radius: 12px; }
+    .cp-hue { height: 16px; }
+    .cp-dot { width: 14px; height: 14px; border-width: 2px; }
     .cm-btn { height: 36px; font-size: 12.5px; border-radius: 9px; }
     .fab-dock { bottom: 10px; left: 10px; padding: 6px; }
     .fab-dock button { width: 42px; height: 42px; }
@@ -704,6 +743,7 @@
 </head>
 <body>
 
+<canvas id="grid"></canvas>
 <canvas id="board"></canvas>
 <canvas id="cursor-layer"></canvas>
 
@@ -769,57 +809,74 @@
       <input type="range" id="sizeSlider" min="1" max="70" value="3">
     </div>
     <div class="colors" id="colors">
-        <button class="color-swatch active" data-color="#1a1a1a" style="background:#1a1a1a" title="Чёрный" aria-label="Чёрный"></button>
-        <button class="color-swatch" data-color="#6b7280" style="background:#6b7280" title="Серый" aria-label="Серый"></button>
-        <button class="color-swatch" data-color="#795548" style="background:#795548" title="Коричневый" aria-label="Коричневый"></button>
-        <button class="color-swatch" data-color="#e74c3c" style="background:#e74c3c" title="Красный" aria-label="Красный"></button>
-        <button class="color-swatch" data-color="#f39c12" style="background:#f39c12" title="Оранжевый" aria-label="Оранжевый"></button>
-        <button class="color-swatch" data-color="#f1c40f" style="background:#f1c40f" title="Жёлтый" aria-label="Жёлтый"></button>
-        <button class="color-swatch" data-color="#7cb342" style="background:#7cb342" title="Салатовый" aria-label="Салатовый"></button>
-        <button class="color-swatch" data-color="#27ae60" style="background:#27ae60" title="Зелёный" aria-label="Зелёный"></button>
-        <button class="color-swatch" data-color="#16a085" style="background:#16a085" title="Бирюзовый" aria-label="Бирюзовый"></button>
-        <button class="color-swatch" data-color="#3498db" style="background:#3498db" title="Голубой" aria-label="Голубой"></button>
-        <button class="color-swatch" data-color="#1f3a93" style="background:#1f3a93" title="Тёмно-синий" aria-label="Тёмно-синий"></button>
-        <button class="color-swatch" data-color="#9b59b6" style="background:#9b59b6" title="Фиолетовый" aria-label="Фиолетовый"></button>
-        <button class="color-swatch" data-color="#e91e63" style="background:#e91e63" title="Розовый" aria-label="Розовый"></button>
-        <button class="color-swatch custom" id="customBtn" title="Свой цвет" aria-label="Свой цвет">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-               stroke-width="3" stroke-linecap="round">
-            <path d="M12 5v14"/><path d="M5 12h14"/>
-          </svg>
-        </button>
-      </div>
+      <button class="color-swatch active" data-color="#1a1a1a" style="background:#1a1a1a" title="Чёрный" aria-label="Чёрный"></button>
+      <button class="color-swatch" data-color="#374151" style="background:#374151" title="Графитовый" aria-label="Графитовый"></button>
+      <button class="color-swatch" data-color="#6b7280" style="background:#6b7280" title="Серый" aria-label="Серый"></button>
+      <button class="color-swatch" data-color="#d1d5db" style="background:#d1d5db" title="Светло-серый" aria-label="Светло-серый"></button>
+      <button class="color-swatch" data-color="#795548" style="background:#795548" title="Коричневый" aria-label="Коричневый"></button>
+      <button class="color-swatch" data-color="#e74c3c" style="background:#e74c3c" title="Красный" aria-label="Красный"></button>
+      <button class="color-swatch" data-color="#ff8a80" style="background:#ff8a80" title="Коралловый" aria-label="Коралловый"></button>
+      <button class="color-swatch" data-color="#f39c12" style="background:#f39c12" title="Оранжевый" aria-label="Оранжевый"></button>
+      <button class="color-swatch" data-color="#ffb74d" style="background:#ffb74d" title="Янтарный" aria-label="Янтарный"></button>
+      <button class="color-swatch" data-color="#f1c40f" style="background:#f1c40f" title="Жёлтый" aria-label="Жёлтый"></button>
+      <button class="color-swatch" data-color="#fff176" style="background:#fff176" title="Лимонный" aria-label="Лимонный"></button>
+      <button class="color-swatch" data-color="#aed581" style="background:#aed581" title="Лаймовый" aria-label="Лаймовый"></button>
+      <button class="color-swatch" data-color="#7cb342" style="background:#7cb342" title="Салатовый" aria-label="Салатовый"></button>
+      <button class="color-swatch" data-color="#27ae60" style="background:#27ae60" title="Зелёный" aria-label="Зелёный"></button>
+      <button class="color-swatch" data-color="#16a085" style="background:#16a085" title="Бирюзовый" aria-label="Бирюзовый"></button>
+      <button class="color-swatch" data-color="#4db6ac" style="background:#4db6ac" title="Морская волна" aria-label="Морская волна"></button>
+      <button class="color-swatch" data-color="#3498db" style="background:#3498db" title="Голубой" aria-label="Голубой"></button>
+      <button class="color-swatch" data-color="#64b5f6" style="background:#64b5f6" title="Небесный" aria-label="Небесный"></button>
+      <button class="color-swatch" data-color="#1f3a93" style="background:#1f3a93" title="Тёмно-синий" aria-label="Тёмно-синий"></button>
+      <button class="color-swatch" data-color="#7986cb" style="background:#7986cb" title="Индиго" aria-label="Индиго"></button>
+      <button class="color-swatch" data-color="#9b59b6" style="background:#9b59b6" title="Фиолетовый" aria-label="Фиолетовый"></button>
+      <button class="color-swatch" data-color="#ba68c8" style="background:#ba68c8" title="Сиреневый" aria-label="Сиреневый"></button>
+      <button class="color-swatch" data-color="#e91e63" style="background:#e91e63" title="Розовый" aria-label="Розовый"></button>
+      <button class="color-swatch" data-color="#f06292" style="background:#f06292" title="Розовый светлый" aria-label="Розовый светлый"></button>
+      <button class="color-swatch custom" id="customBtn" title="Свой цвет" aria-label="Свой цвет">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="3" stroke-linecap="round">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+      </button>
+    </div>
   </div>
 </div>
 
 <div class="fab-dock" id="fabDock">
-<div class="divider"></div>
-    <button id="forgetBtn" title="Забыть" aria-label="Забыть">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
-      </svg>
-    </button>
-    <button id="fsBtn" title="Полный экран" aria-label="Полный экран">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-           vector-effect="non-scaling-stroke">
-        <path d="M8 3H5a2 2 0 0 0-2 2v3" vector-effect="non-scaling-stroke"/>
-        <path d="M21 8V5a2 2 0 0 0-2-2h-3" vector-effect="non-scaling-stroke"/>
-        <path d="M3 16v3a2 2 0 0 0 2 2h3" vector-effect="non-scaling-stroke"/>
-        <path d="M16 21h3a2 2 0 0 0 2-2v-3" vector-effect="non-scaling-stroke"/>
-      </svg>
-    </button>
-  </div>
+  <div class="divider"></div>
+  <button id="forgetBtn" title="Забыть" aria-label="Забыть">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+    </svg>
+  </button>
+  <button id="fsBtn" title="Полный экран" aria-label="Полный экран">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+         vector-effect="non-scaling-stroke">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3" vector-effect="non-scaling-stroke"/>
+      <path d="M21 8V5a2 2 0 0 0-2-2h-3" vector-effect="non-scaling-stroke"/>
+      <path d="M3 16v3a2 2 0 0 0 2 2h3" vector-effect="non-scaling-stroke"/>
+      <path d="M16 21h3a2 2 0 0 0 2-2v-3" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </button>
+</div>
 
 <div class="color-modal" id="colorModal" hidden>
   <div class="cm-backdrop" id="cmBackdrop"></div>
   <div class="cm-panel" id="colorPanel">
+    <div class="cp-preview-row">
+      <div class="cp-preview" id="cpPreview" style="background:#1a1a1a"></div>
+      <input class="cp-hex" id="cpHex" type="text" value="#1A1A1A"
+             spellcheck="false" autocomplete="off" autocapitalize="characters"
+             maxlength="7" aria-label="HEX-код цвета">
+    </div>
     <div class="cp-area" id="cpArea"><div class="cp-dot" id="cpAreaDot"></div></div>
     <div class="cp-hue" id="cpHue"><div class="cp-dot" id="cpHueDot"></div></div>
     <div class="cm-actions">
-      <button class="cm-btn cm-save" id="cpSave">Сохранить</button>
       <button class="cm-btn cm-cancel" id="cpCancel">Отмена</button>
+      <button class="cm-btn cm-save" id="cpSave">Сохранить</button>
     </div>
   </div>
 </div>
@@ -840,6 +897,8 @@
 
 <script>
 (() => {
+  const gridCanvas = document.getElementById('grid');
+  const gridCtx = gridCanvas.getContext('2d');
   const canvas = document.getElementById('board');
   const ctx = canvas.getContext('2d');
   const cursorCanvas = document.getElementById('cursor-layer');
@@ -864,6 +923,8 @@
   const cpHue = document.getElementById('cpHue');
   const cpAreaDot = document.getElementById('cpAreaDot');
   const cpHueDot = document.getElementById('cpHueDot');
+  const cpPreview = document.getElementById('cpPreview');
+  const cpHex = document.getElementById('cpHex');
   const cpSave = document.getElementById('cpSave');
   const cpCancel = document.getElementById('cpCancel');
 
@@ -878,6 +939,7 @@
 
   const MAX_SIZE = 70;
   const MAX_UNDO = 100;
+  const GRID_STEP = 25;
 
   let tool = 'pen';
   let penColor = '#1a1a1a';
@@ -899,6 +961,8 @@
   let lastClickedTool = null;
 
   let previewHideTimer = null;
+  let dockFinalTop = null;
+  let dockHideTimer = 0;
 
   const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
@@ -964,6 +1028,35 @@
     if (current) renderStroke(current);
   }
 
+  /* ---------- Сетка (чёткая, в device-пикселях) ---------- */
+  function drawGrid() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const W = Math.round(w * dpr);
+    const H = Math.round(h * dpr);
+
+    if (gridCanvas.width !== W) gridCanvas.width = W;
+    if (gridCanvas.height !== H) gridCanvas.height = H;
+    gridCanvas.style.width = w + 'px';
+    gridCanvas.style.height = h + 'px';
+
+    gridCtx.setTransform(1, 0, 0, 1, 0, 0);
+    gridCtx.clearRect(0, 0, W, H);
+
+    const lineW = Math.max(1, Math.round(dpr));
+    gridCtx.fillStyle = 'rgba(18, 18, 22, 0.08)';
+
+    for (let x = 0; x <= w + 0.5; x += GRID_STEP) {
+      const px = Math.round(x * dpr);
+      gridCtx.fillRect(px, 0, lineW, H);
+    }
+    for (let y = 0; y <= h + 0.5; y += GRID_STEP) {
+      const py = Math.round(y * dpr);
+      gridCtx.fillRect(0, py, W, lineW);
+    }
+  }
+
   function resizeCanvas() {
     const dpr = window.devicePixelRatio || 1;
     const w = Math.max(1, window.innerWidth);
@@ -981,6 +1074,7 @@
     cursorCanvas.style.height = h + 'px';
     cursorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    drawGrid();
     redrawAll();
   }
 
@@ -1037,7 +1131,7 @@
     return { x: smX, y: smY };
   }
 
-  /* ---------- Живая перерисовка штриха целиком ---------- */
+  /* ---------- Живая перерисовка штриха ---------- */
   let liveSnap = document.createElement('canvas');
   let liveRAF = 0;
 
@@ -1073,6 +1167,23 @@
     if (liveRAF) { cancelAnimationFrame(liveRAF); liveRAF = 0; }
   }
 
+  /* ---------- Показ/скрытие дока при рисовании ---------- */
+  function scheduleHideDock() {
+    clearTimeout(dockHideTimer);
+    dockHideTimer = setTimeout(() => {
+      if (drawing) {
+        dock.classList.add('hidden');
+        fabDock.classList.add('hidden');
+      }
+    }, 150);
+  }
+
+  function showDock() {
+    clearTimeout(dockHideTimer);
+    dock.classList.remove('hidden');
+    fabDock.classList.remove('hidden');
+  }
+
   /* ---------- Рисование ---------- */
   function startStroke(e) {
     if (activePointerId !== null) return;
@@ -1081,7 +1192,7 @@
     activePointerId = e.pointerId;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     drawing = true;
-    dock.classList.add('hidden'); fabDock.classList.add('hidden');
+    scheduleHideDock();
 
     const p = pointerPos(e);
     resetSmoothing(p, e.timeStamp);
@@ -1146,7 +1257,7 @@
     }
 
     finishStroke();
-    dock.classList.remove('hidden'); fabDock.classList.remove('hidden');
+    showDock();
     clearRing();
   }
 
@@ -1155,7 +1266,7 @@
     drawing = false;
     activePointerId = null;
     finishStroke();
-    dock.classList.remove('hidden'); fabDock.classList.remove('hidden');
+    showDock();
     clearRing();
   }
 
@@ -1190,7 +1301,6 @@
     updateHistoryButtons();
   }
 
-  /* «Забыть»: стирает всё, включая историю — отменить нельзя */
   function forgetAll() {
     cancelLiveRedraw();
     drawing = false;
@@ -1212,9 +1322,11 @@
   }
 
   /* ---------- Превью размера ---------- */
-  function positionPreview() {
-    const r = dock.getBoundingClientRect();
-    preview.style.bottom = (window.innerHeight - r.top + 10) + 'px';
+  function positionPreview(topPx) {
+    const top = (typeof topPx === 'number')
+      ? topPx
+      : (dockFinalTop !== null ? dockFinalTop : dock.getBoundingClientRect().top);
+    preview.style.bottom = (window.innerHeight - top + 10) + 'px';
   }
 
   function showPreview() {
@@ -1260,6 +1372,7 @@
     if (!toSettings) hidePreview();
 
     const lastRect = dock.getBoundingClientRect();
+    dockFinalTop = lastRect.top;
     const r2 = getComputedStyle(dock).borderRadius;
 
     const from = {};
@@ -1277,14 +1390,14 @@
       from.borderRadius = r1;
       to.borderRadius = r2;
     }
-    from.transform = 'translateX(-50%) scale(0.96)';
+    from.transform = 'translateX(-50%) scale(0.97)';
     to.transform = 'translateX(-50%) scale(1)';
 
     dock.animate([from, to], {
       duration: 340,
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
     }).onfinish = () => {
-      if (settingsOpen && settingsTool) positionPreview();
+      if (settingsOpen && settingsTool) positionPreview(dockFinalTop);
     };
   }
 
@@ -1409,62 +1522,71 @@
     return Math.max(0, Math.min(max, v));
   };
 
+  /* Плавный скролл колесом */
   let wheelTarget = null;
   let wheelRAF = 0;
 
   function stopWheel() {
-    cancelAnimationFrame(wheelRAF);
-    wheelRAF = 0;
+    if (wheelRAF) { cancelAnimationFrame(wheelRAF); wheelRAF = 0; }
     wheelTarget = null;
   }
 
   function wheelStep() {
+    wheelRAF = 0;
     if (wheelTarget === null) return;
-    const d = wheelTarget - colorsEl.scrollLeft;
-    if (Math.abs(d) < 0.5) {
+    const cur = colorsEl.scrollLeft;
+    const d = wheelTarget - cur;
+    if (Math.abs(d) < 0.4) {
       colorsEl.scrollLeft = wheelTarget;
-      stopWheel();
+      wheelTarget = null;
       return;
     }
-    colorsEl.scrollLeft += d * 0.22;
+    colorsEl.scrollLeft = cur + d * 0.26;
     wheelRAF = requestAnimationFrame(wheelStep);
   }
 
   colorsEl.addEventListener('wheel', (e) => {
-    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    if (!d) return;
+    const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!raw) return;
     e.preventDefault();
+    stopInertia();
     if (wheelTarget === null) wheelTarget = colorsEl.scrollLeft;
-    wheelTarget = clampScroll(wheelTarget + d);
-    cancelAnimationFrame(wheelRAF);
-    wheelRAF = requestAnimationFrame(wheelStep);
+    let delta = raw;
+    if (e.deltaMode === 1) delta *= 16;
+    else if (e.deltaMode === 2) delta *= colorsEl.clientWidth;
+    wheelTarget = clampScroll(wheelTarget + delta);
+    if (!wheelRAF) wheelRAF = requestAnimationFrame(wheelStep);
   }, { passive: false });
 
+  /* Инерция после перетаскивания мышью/пером */
   let inertiaRAF = 0;
   let inertiaV = 0;
   let inertiaLast = 0;
 
   function stopInertia() {
-    cancelAnimationFrame(inertiaRAF);
-    inertiaRAF = 0;
+    if (inertiaRAF) { cancelAnimationFrame(inertiaRAF); inertiaRAF = 0; }
+    inertiaV = 0;
   }
 
   function startInertia(v0) {
-    if (Math.abs(v0) < 0.05) return;
-    inertiaV = v0;
-    inertiaLast = performance.now();
     stopInertia();
+    if (colorsEl.scrollWidth - colorsEl.clientWidth <= 0) return;
+    v0 = Math.max(-3.2, Math.min(3.2, v0));
+    if (Math.abs(v0) < 0.015) return;
+    inertiaV = v0;
+    inertiaLast = 0;
     const step = (t) => {
-      const dt = Math.min(48, t - inertiaLast);
+      if (!inertiaLast) inertiaLast = t;
+      let dt = t - inertiaLast;
       inertiaLast = t;
+      if (dt > 48) dt = 48;
       const max = colorsEl.scrollWidth - colorsEl.clientWidth;
-      const sl = clampScroll(colorsEl.scrollLeft + inertiaV * dt);
+      let sl = colorsEl.scrollLeft + inertiaV * dt;
+      if (sl <= 0) { sl = 0; inertiaV = 0; }
+      else if (sl >= max) { sl = max; inertiaV = 0; }
       colorsEl.scrollLeft = sl;
-      inertiaV *= Math.pow(0.94, dt / 16.7);
-      if (Math.abs(inertiaV) < 0.004 || sl <= 0 || sl >= max) {
-        inertiaRAF = 0;
-        return;
-      }
+      inertiaV *= Math.exp(-dt / 210);
+      if (Math.abs(inertiaV) < 0.008) { inertiaRAF = 0; return; }
       inertiaRAF = requestAnimationFrame(step);
     };
     inertiaRAF = requestAnimationFrame(step);
@@ -1589,12 +1711,17 @@
   }
 
   function renderPop() {
+    const hex = hsvToHex(popH, popS, popV);
     cpArea.style.background =
       'linear-gradient(to top, #000000, rgba(0,0,0,0)), ' +
       'linear-gradient(to right, #ffffff, ' + hsvToHex(popH, 1, 1) + ')';
     cpAreaDot.style.left = (popS * 100) + '%';
     cpAreaDot.style.top = ((1 - popV) * 100) + '%';
     cpHueDot.style.left = (popH / 360 * 100) + '%';
+    cpPreview.style.background = hex;
+    if (document.activeElement !== cpHex) {
+      cpHex.value = hex.toUpperCase();
+    }
   }
 
   function applyPop() {
@@ -1625,15 +1752,17 @@
   function dismissPop(commit) {
     if (!popOpen) return;
     popOpen = false;
+    cpHex.blur();
 
     if (commit) {
-      penColor = hsvToHex(popH, popS, popV);
       customBtn.style.background = penColor;
       setActiveSwatch(customBtn);
     } else {
       penColor = popPrevColor;
       customBtn.style.background = popPrevCustomBg;
       if (popPrevActive) setActiveSwatch(popPrevActive);
+      cpPreview.style.background = popPrevColor;
+      cpHex.value = popPrevColor.toUpperCase();
     }
     if (settingsOpen) showPreview();
 
@@ -1658,6 +1787,7 @@
     el.addEventListener('pointerdown', (e) => {
       if (popPointer !== null) return;
       e.preventDefault();
+      cpHex.blur();
       popPointer = e.pointerId;
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
       pick(e);
@@ -1678,10 +1808,60 @@
   bindCP(cpArea, (x, y) => { popS = x; popV = 1 - y; renderPop(); applyPop(); });
   bindCP(cpHue, (x) => { popH = x * 360; renderPop(); applyPop(); });
 
-  /* ---------- Подтверждение очистки («Забыть») ---------- */
+  /* ---------- HEX-поле ---------- */
+  function expandHex(raw) {
+    if (raw.length === 6) return '#' + raw;
+    if (raw.length === 3) return '#' + raw[0]+raw[0]+raw[1]+raw[1]+raw[2]+raw[2];
+    return null;
+  }
+
+  function applyHexFromInput(raw) {
+    const hex = expandHex(raw);
+    if (!hex) return;
+    const hsv = hexToHsv(hex);
+    popH = hsv.h;
+    popS = hsv.s;
+    popV = hsv.v;
+    renderPop();
+    // Точный пользовательский hex — чтобы избежать дрейфа округления
+    cpPreview.style.background = hex;
+    customBtn.style.background = hex;
+    penColor = hex;
+    if (settingsOpen) showPreview();
+  }
+
+  cpHex.addEventListener('input', () => {
+    let raw = cpHex.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6).toUpperCase();
+    cpHex.value = '#' + raw;
+    if (raw.length !== 3 && raw.length !== 6) return;
+    applyHexFromInput(raw);
+  });
+
+  cpHex.addEventListener('blur', () => {
+    let raw = cpHex.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6).toUpperCase();
+    if (raw.length === 3 || raw.length === 6) {
+      const hex = expandHex(raw);
+      cpHex.value = hex.toUpperCase();
+      applyHexFromInput(raw);
+    } else {
+      cpHex.value = hsvToHex(popH, popS, popV).toUpperCase();
+    }
+  });
+
+  cpHex.addEventListener('focus', () => {
+    requestAnimationFrame(() => cpHex.select());
+  });
+
+  cpHex.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      cpHex.blur();
+    }
+  });
+
+  /* ---------- Подтверждение очистки ---------- */
   let confirmOpen = false;
   let confirmTimer = 0;
-
   let confirmAction = null;
 
   function openConfirm(action) {
@@ -1794,7 +1974,7 @@
 
   undoBtn.addEventListener('click', undo);
   redoBtn.addEventListener('click', redo);
-  
+
   document.addEventListener('pointerdown', (e) => {
     if (!settingsOpen) return;
     if (e.target.closest('.dock') ||
@@ -1805,6 +1985,14 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.target === sizeValue) return;
+    if (e.target === cpHex) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        cpHex.blur();
+        return;
+      }
+      if (e.key !== 'Escape') return;
+    }
     if (e.key === 'Escape') {
       if (confirmOpen) {
         e.preventDefault();
@@ -1853,11 +2041,13 @@
 
   window.addEventListener('resize', () => {
     finalizeIfDrawing();
+    dockFinalTop = null;
     resizeCanvas();
     dismissPop(false);
   });
   window.addEventListener('orientationchange', () => {
     finalizeIfDrawing();
+    dockFinalTop = null;
     resizeCanvas();
   });
 
