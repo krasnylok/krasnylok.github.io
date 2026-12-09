@@ -24,25 +24,445 @@
   }
 
   body {
-    background-color: #ffffff;
+    background-color: #16171b;
     transition: background-color 0.36s ease;
   }
 
-  /* ---------- Сцена (масштабируется в режиме слайдов) ---------- */
+  #cursor-debug {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 50;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(20, 20, 24, 0.82);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    display: none;
+  }
+  body.cursor-tool-active #cursor-debug {
+    display: block;
+  }
+
+  /* ---------- Плавающая панель действий над выделением ---------- */
+  .selection-bar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(10px) saturate(1.25);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    border: 1px solid rgba(0, 0, 0, 0.09);
+    border-radius: 999px;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.06),
+      0 10px 24px rgba(0, 0, 0, 0.1);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(-9999px, -9999px, 0) scale(0.92);
+    transition:
+      opacity 0.16s ease,
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .selection-bar.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .selection-bar button {
+    width: 36px;
+    height: 36px;
+    border: 1px solid transparent;
+    background: #ffffff;
+    border-radius: 50%;
+    color: #1a1a1a;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    outline: none;
+    transition:
+      transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.16s ease,
+      color 0.16s ease;
+  }
+
+  .selection-bar button:hover {
+    background: #f3f4f6;
+  }
+
+  .selection-bar button:active {
+    transform: scale(0.86);
+  }
+
+  .selection-bar button:disabled {
+    opacity: 0.28;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .selection-bar button.sel-delete:hover {
+    color: #d13b3b;
+    background: #fef2f2;
+  }
+
+  .selection-bar button svg {
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+
+  /* ---------- Сцена (масштабируется в режиме слайдов и в режиме настроек-предпросмотра) ---------- */
   #scene {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
     z-index: 1;
     background: #ffffff;
     border-radius: 0;
     overflow: hidden;
+    opacity: 1;
     transform: translateY(0) scale(1);
     transform-origin: 50% 50%;
     transition:
-      transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 0.36s ease,
-      box-shadow 0.36s ease;
-    will-change: transform;
+      left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease,
+      transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: left, top, width, height, transform, opacity;
+  }
+
+  body.board-settings-open #scene {
+    top: 24px;
+    left: 24px;
+    width: calc(70% - 24px);
+    height: calc(100% - 48px);
+    border-radius: 28px;
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+  }
+
+  body.board-settings-open #board {
+    pointer-events: none;
+    cursor: pointer;
+  }
+
+  .scene-preview-badge {
+    position: fixed;
+    top: 38px;
+    left: 38px;
+    z-index: 12;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(10px) saturate(1.25);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    color: #1a1a1a;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-6px);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.board-settings-open .scene-preview-badge {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- Правая панель настроек (в едином стиле интерфейса) ---------- */
+  .settings-drawer {
+    position: fixed;
+    top: 24px;
+    left: auto;
+    right: 24px;
+    width: calc(30% - 36px);
+    min-width: 276px;
+    max-width: 420px;
+    height: calc(100% - 48px);
+    z-index: 11;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px) saturate(1.25);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 28px;
+    box-shadow:
+      0 6px 20px rgba(0, 0, 0, 0.08),
+      0 24px 70px rgba(0, 0, 0, 0.28);
+    color: #1a1a1a;
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(28px) scale(0.97);
+    transition:
+      opacity 0.28s ease,
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.board-settings-open .settings-drawer {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0) scale(1);
+  }
+
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .drawer-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #1a1a1a;
+  }
+
+  .drawer-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #ffffff;
+    color: #1a1a1a;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.16s ease, transform 0.14s ease;
+  }
+
+  .drawer-close:hover { background: #f2f2f2; }
+  .drawer-close:active { transform: scale(0.9); }
+  .drawer-close svg { width: 18px; height: 18px; }
+
+  .setting-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(0, 0, 0, 0.07);
+  }
+
+  .setting-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .setting-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  .setting-badge {
+    min-width: 52px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: #f2f2f2;
+    color: #1a1a1a;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    text-align: center;
+    font-family: inherit;
+    outline: none;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input.setting-badge {
+    width: 56px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  input.setting-badge:focus {
+    background: #ffffff;
+    color: #1a1a1a;
+    box-shadow: 0 0 0 2px #1a1a1a;
+  }
+
+  /* ---------- Стилизованные ползунки (в стиле дока) ---------- */
+  .styled-slider {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 26px;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+    --fill: 0%;
+  }
+
+  .styled-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #1a1a1a 0%,
+      #1a1a1a var(--fill),
+      #e5e5e5 var(--fill),
+      #e5e5e5 100%
+    );
+    transition: filter 0.15s ease;
+  }
+
+  .styled-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 2px solid #ffffff;
+    margin-top: -6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition:
+      transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.16s ease;
+  }
+
+  .styled-slider:hover::-webkit-slider-thumb {
+    transform: scale(1.1);
+  }
+
+  .styled-slider:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+    background: #000000;
+  }
+
+  .styled-slider::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #e5e5e5;
+    border: none;
+  }
+
+  .styled-slider::-moz-range-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: #1a1a1a;
+  }
+
+  .styled-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .styled-slider::-moz-range-thumb:hover {
+    transform: scale(1.1);
+  }
+
+  .drawer-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .drawer-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .drawer-swatch:hover { transform: scale(1.08); }
+  .drawer-swatch:active { transform: scale(0.9); }
+
+  .drawer-swatch.active {
+    border-color: #1a1a1a;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1a1a1a;
+  }
+
+  .drawer-swatch.custom {
+    background: conic-gradient(#ff5757, #ffb84d, #ffe14d, #6ee76e, #4dd7ff, #4d6bff, #b04dff, #ff5757);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65);
+  }
+
+  .drawer-shapes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .drawer-shape-btn {
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #f2f2f2;
+    color: #1a1a1a;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .drawer-shape-btn.active {
+    background: #1a1a1a;
+    color: #ffffff;
+    border-color: #1a1a1a;
+  }
+
+  body.board-settings-open .dock,
+  body.board-settings-open .fab-dock,
+  body.board-settings-open .shape-prompt {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(calc(100% + 40px));
   }
 
   body.slides-mode {
@@ -50,13 +470,9 @@
   }
 
   body.slides-mode #scene {
-    border-radius: 20px;
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.06),
-      0 30px 90px rgba(0, 0, 0, 0.5);
-    transform:
-      translateY(var(--scene-shift-y, -54px))
-      scale(var(--scene-scale, 0.72));
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px) scale(0.95);
   }
 
   body.slides-exiting #scene {
@@ -64,17 +480,130 @@
   }
 
   body.slides-mode .dock,
-  body.slides-mode .fab-dock {
+  body.slides-mode .fab-dock,
+  body.slides-mode .shape-prompt {
     opacity: 0;
     pointer-events: none;
   }
 
-  body.slides-mode .dock {
-    transform: translateX(-50%) translateY(calc(100% + 40px));
+  body.slides-mode .dock,
+  body.shape-placing-mode .dock {
+    --dock-y: calc(100% + 40px);
   }
 
   body.slides-mode .fab-dock {
     transform: translateY(calc(100% + 40px));
+  }
+
+  body.shape-placing-mode .dock,
+  body.shape-placing-mode .fab-dock {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.shape-placing-mode .fab-dock {
+    transform: translateY(calc(100% + 40px));
+  }
+
+  /* ---------- Быстрый 3D-свайп слайдов без отдаления сцены ---------- */
+  .quick-slide-3d {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    perspective: 1500px;
+    perspective-origin: 50% 48%;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .quick-slide-3d.active {
+    opacity: 1;
+  }
+
+  .quick-slide-stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .quick-slide-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--qs-w, 720px);
+    height: var(--qs-h, 420px);
+    margin-left: calc(var(--qs-w, 720px) / -2);
+    margin-top: calc(var(--qs-h, 420px) / -2);
+    border-radius: 26px;
+    background: #ffffff;
+    overflow: hidden;
+    transform-origin: 50% 50%;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
+  }
+
+  .quick-slide-card canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(to right, rgba(18, 18, 22, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(18, 18, 22, 0.08) 1px, transparent 1px);
+    background-size: var(--qs-grid, 25px) var(--qs-grid, 25px);
+  }
+
+  .quick-slide-num {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 17, 19, 0.65);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Плашка подсказки при постановке фигуры ---------- */
+  .shape-prompt {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(calc(100% + 40px));
+    padding: 12px 18px;
+    max-width: min(560px, calc(100vw - 28px));
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(10px) saturate(1.25);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 999px;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 6px 20px rgba(0, 0, 0, 0.06),
+      0 20px 40px -12px rgba(0, 0, 0, 0.08);
+    z-index: 12;
+    color: #1a1a1a;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  body.shape-placing-mode .shape-prompt {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
   }
 
   #grid {
@@ -142,12 +671,15 @@
     transform: translateX(-50%) scale(1);
   }
 
-  /* ---------- Нижний док ---------- */
+  /* ---------- Нижний док и боковые доки (единый слой Z) ---------- */
   .dock {
     position: fixed;
     bottom: 14px;
     left: 50%;
-    transform: translateX(-50%) translateY(0);
+    --dock-x: -50%;
+    --dock-y: 0px;
+    --dock-scale: 1;
+    transform: translate3d(var(--dock-x), var(--dock-y), 0) scale(var(--dock-scale));
     padding: 8px;
     background: rgba(255, 255, 255, 0.6);
     backdrop-filter: blur(8px) saturate(1.2);
@@ -165,17 +697,23 @@
     opacity: 1;
     pointer-events: auto;
     overflow: hidden;
+    will-change: transform, width, height, border-radius;
+  }
+
+  .dock.animating {
+    transition: opacity 0.18s ease;
   }
 
   .dock.settings-mode {
-    border-radius: 22px;
+    border-radius: 30px;
   }
 
   .dock.hidden {
-    transform: translateX(-50%) translateY(calc(100% + 40px));
+    --dock-y: calc(100% + 40px);
     opacity: 0;
     pointer-events: none;
   }
+
   .fab-dock {
     position: fixed;
     bottom: 14px;
@@ -200,11 +738,13 @@
     opacity: 1;
     pointer-events: auto;
   }
+
   .fab-dock.hidden {
     transform: translateY(calc(100% + 40px));
     opacity: 0;
     pointer-events: none;
   }
+
   .fab-dock button {
     width: 48px;
     height: 48px;
@@ -227,6 +767,7 @@
     user-select: none;
     flex-shrink: 0;
   }
+
   .fab-dock button:focus, .fab-dock button:focus-visible { outline: none; }
   .fab-dock button svg {
     width: 24px;
@@ -244,10 +785,20 @@
   .fab-dock button:disabled { opacity: 0.3; cursor: default; background: #ffffff; }
   .fab-dock button:disabled:active { transform: none; }
 
-  /* ---------- Слайды (правый нижний угол, третий док) ---------- */
   .fab-dock.corner-right {
     left: auto;
     right: 14px;
+    z-index: 10;
+  }
+
+  #slidesBtn {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #slidesBtn.swiping {
+    cursor: grabbing;
+    transform: scale(0.92);
   }
 
   .tools {
@@ -311,7 +862,56 @@
     height: 32px;
   }
 
-  /* ---------- Кнопки дока ---------- */
+  .shape-picker {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 36px;
+  }
+
+  .dock.shapes-settings .shape-picker {
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    gap: 6px;
+  }
+
+  .dock.shapes-settings .settings-row,
+  .dock.shapes-settings .colors {
+    display: flex;
+  }
+
+  .dock.shapes-settings .settings-content {
+    width: 268px;
+  }
+
+  .shape-choice-btn {
+    flex: 1 1 auto;
+    height: 34px !important;
+    width: auto !important;
+    min-width: 72px;
+    border-radius: 999px !important;
+    padding: 0 10px !important;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f2f2f2 !important;
+    color: #1a1a1a !important;
+    border: 1px solid transparent !important;
+  }
+
+  .shape-choice-btn.active {
+    background: #1a1a1a !important;
+    color: #ffffff !important;
+  }
+
+  .shape-choice-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+    flex-shrink: 0;
+  }
+
   .dock button {
     width: 48px;
     height: 48px;
@@ -377,7 +977,7 @@
     height: 32px;
     flex-shrink: 0;
     border: none;
-    border-radius: 8px;
+    border-radius: 999px;
     background: #f2f2f2;
     text-align: center;
     font-size: 13px;
@@ -567,7 +1167,8 @@
   }
 
   body.slides-exiting .slides-overlay,
-  body.slides-exiting .slides-strip,
+  body.slides-exiting .slides-carousel,
+  body.slides-exiting .slides-actions,
   body.slides-exiting .slides-topbar,
   body.slides-exiting .slides-topbar * {
     pointer-events: none;
@@ -607,12 +1208,11 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 16px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    backdrop-filter: blur(10px) saturate(1.2);
-    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    padding: 0;
+    background: none;
+    border: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     color: rgba(255, 255, 255, 0.92);
     font-size: 14px;
     font-weight: 700;
@@ -629,162 +1229,204 @@
     pointer-events: auto;
     width: 44px;
     height: 44px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    border: none;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(10px) saturate(1.2);
-    -webkit-backdrop-filter: blur(10px) saturate(1.2);
-    color: #ffffff;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: rgba(255, 255, 255, 0.92);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     outline: none;
-    transition: background 0.16s ease, transform 0.12s ease;
+    transition: opacity 0.16s ease, transform 0.12s ease;
   }
 
-  .slides-close:hover { background: rgba(255, 255, 255, 0.16); }
+  .slides-close:hover { opacity: 0.7; background: none; }
   .slides-close:active { transform: scale(0.92); }
-  .slides-close svg { width: 20px; height: 20px; pointer-events: none; }
+  .slides-close svg { width: 24px; height: 24px; pointer-events: none; }
 
-  .slides-strip-wrap {
+  .slides-carousel {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 26px 0 calc(20px + env(safe-area-inset-bottom));
-    background: linear-gradient(
-      to top,
-      rgba(24, 25, 28, 0.98) 24%,
-      rgba(24, 25, 28, 0.72) 72%,
-      rgba(24, 25, 28, 0) 100%
-    );
+    inset: 0;
     z-index: 2;
-    opacity: 0;
-    transform: translateY(22px);
-    transition:
-      opacity 0.28s ease,
-      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  body.slides-mode .slides-strip-wrap {
-    opacity: 1;
-    transform: translateY(0);
-    transition-delay: 0.08s;
-  }
-
-  .slides-strip {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 8px 24px;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
-    touch-action: pan-x;
-    -webkit-overflow-scrolling: touch;
+    overflow: hidden;
+    perspective: 1500px;
+    perspective-origin: 50% 46%;
+    touch-action: none;
     cursor: grab;
-  }
-
-  .slides-strip::-webkit-scrollbar { display: none; }
-  .slides-strip.dragging { cursor: grabbing; }
-  .slides-strip.is-centered { justify-content: center; }
-
-  .slide-thumb {
-    position: relative;
-    flex: 0 0 auto;
-    width: 172px;
-    height: 112px;
-    padding: 7px;
-    border: 2px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.055);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    outline: none;
+    opacity: 0;
+    transform: scale(0.96);
     transition:
-      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
-      background 0.18s ease,
-      border-color 0.18s ease,
-      box-shadow 0.18s ease;
+      opacity 0.3s ease,
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .slide-thumb:hover {
-    transform: translateY(-2px);
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.24);
+  body.slides-mode .slides-carousel {
+    opacity: 1;
+    transform: scale(1);
+    transition-delay: 0.06s;
   }
 
-  .slide-thumb:active { transform: scale(0.96); }
+  .slides-carousel.dragging { cursor: grabbing; }
 
-  .slide-thumb.active {
-    border-color: #ffffff;
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow:
-      0 0 0 3px rgba(255, 255, 255, 0.13),
-      0 12px 30px rgba(0, 0, 0, 0.35);
+  .slides-carousel.busy {
+    pointer-events: none;
+    cursor: default;
   }
 
-  .slide-thumb canvas {
-    display: block;
+  body.slides-exiting .slides-carousel {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .slides-stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .slide-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--slide-card-w, 700px);
+    height: var(--slide-card-h, 420px);
+    margin-left: calc(var(--slide-card-w, 700px) / -2);
+    margin-top: calc(var(--slide-card-h, 420px) / -2);
+    padding: 0;
+    border: none;
+    border-radius: 26px;
     background: #ffffff;
-    border-radius: 9px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+    cursor: pointer;
+    outline: none;
+    transform-origin: 50% 50%;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+    transition: box-shadow 0.25s ease;
+  }
+
+  .slide-card canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(to right, rgba(18, 18, 22, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(18, 18, 22, 0.08) 1px, transparent 1px);
+    background-size: var(--slide-grid, 25px) var(--slide-grid, 25px);
     pointer-events: none;
   }
 
-  .slide-index {
+  .slide-card::after {
+    content: '';
     position: absolute;
-    left: 8px;
-    bottom: 7px;
-    padding: 2px 7px;
+    inset: 0;
+    background: rgba(10, 11, 13, 0.3);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+
+  .slide-card:not(.is-active)::after { opacity: 1; }
+
+  .slide-card.is-active {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.72),
+      0 34px 90px rgba(0, 0, 0, 0.58);
+  }
+
+  .slide-card-num {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    z-index: 2;
+    padding: 3px 9px;
     border-radius: 999px;
-    background: rgba(16, 17, 19, 0.62);
-    color: rgba(255, 255, 255, 0.9);
-    font-size: 10.5px;
+    background: rgba(16, 17, 19, 0.58);
+    color: rgba(255, 255, 255, 0.94);
+    font-family: inherit;
+    font-size: 11.5px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     pointer-events: none;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
-  .slide-add {
-    flex: 0 0 auto;
-    width: 112px;
-    height: 112px;
-    border: 2px dashed rgba(255, 255, 255, 0.32);
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.035);
-    color: rgba(255, 255, 255, 0.88);
-    font-family: inherit;
-    font-size: 44px;
-    font-weight: 300;
-    line-height: 1;
+  .slides-actions {
+    position: absolute;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    transform: translateX(-50%) translateY(14px) scale(0.9);
+    transition:
+      opacity 0.26s ease,
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.slides-mode .slides-actions {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+    transition-delay: 0.14s;
+  }
+
+  .slides-action {
+    width: 58px;
+    height: 58px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #16171a;
+    padding: 0;
     cursor: pointer;
+    outline: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0;
-    outline: none;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
     transition:
-      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
-      background 0.18s ease,
-      border-color 0.18s ease;
+      opacity 0.16s ease,
+      background 0.16s ease,
+      color 0.16s ease,
+      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  .slide-add:hover {
-    transform: translateY(-2px);
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.6);
+  .slides-action svg {
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
   }
 
-  .slide-add:active { transform: scale(0.94); }
+  .slides-action:hover {
+    background: #ffffff;
+    transform: translateY(-2px) scale(1.04);
+  }
 
-  /* ---------- Модальные окна ---------- */
+  .slides-action:active {
+    transform: translateY(0) scale(0.94);
+  }
+
+  .slides-action:disabled {
+    opacity: 0.32;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .slides-delete:hover {
+    color: #d13b3b;
+  }
+
+  /* ---------- Модальные окна с усиленным скруглением ---------- */
   .color-modal {
     position: fixed;
     inset: 0;
@@ -809,16 +1451,16 @@
 
   .cm-panel {
     position: relative;
-    width: 260px;
+    width: 268px;
     max-width: 100%;
-    padding: 14px;
+    padding: 18px;
     background: #141416;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 28px;
+    border-radius: 36px;
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     box-sizing: border-box;
     transform: scale(1.18);
     opacity: 0;
@@ -832,36 +1474,35 @@
     opacity: 1;
   }
 
-  .cm-text { padding: 2px 2px 0; }
+  .cm-text { padding: 4px 6px 0; }
 
   .cm-title {
     color: #ffffff;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     margin-bottom: 6px;
   }
 
   .cm-sub {
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 13px;
     line-height: 1.45;
   }
 
-  /* ---------- Пикер цвета ---------- */
   .cp-preview-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 0 2px 2px;
+    padding: 0 2px;
   }
 
   .cp-preview {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
     flex-shrink: 0;
     box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.14),
       0 2px 6px rgba(0, 0, 0, 0.35);
     transition: background 0.06s linear;
   }
@@ -871,14 +1512,14 @@
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.4px;
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.88);
     font-variant-numeric: tabular-nums;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 9px;
-    padding: 0 9px;
-    height: 32px;
-    width: 96px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 0 12px;
+    height: 36px;
+    width: 104px;
     box-sizing: border-box;
     outline: none;
     caret-color: #ffffff;
@@ -892,8 +1533,8 @@
   }
 
   .cp-hex:focus {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.22);
     color: #ffffff;
   }
 
@@ -901,7 +1542,7 @@
     position: relative;
     width: 100%;
     height: 160px;
-    border-radius: 14px;
+    border-radius: 22px;
     touch-action: none;
     cursor: crosshair;
     box-sizing: border-box;
@@ -942,9 +1583,9 @@
 
   .cm-btn {
     flex: 1;
-    height: 40px;
+    height: 42px;
     border: none;
-    border-radius: 10px;
+    border-radius: 999px;
     font-family: inherit;
     font-size: 13.5px;
     font-weight: 600;
@@ -969,16 +1610,42 @@
 
   .cm-save:hover { background: #f2f2f2; }
 
+  @media (max-width: 760px) {
+    body.board-settings-open .settings-drawer {
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      width: calc(100% - 24px);
+      max-width: none;
+      height: 56%;
+      transform: translateY(-16px) scale(0.98);
+    }
+    body.board-settings-open .settings-drawer {
+      transform: translateY(0) scale(1);
+    }
+    body.board-settings-open #scene {
+      top: calc(56% + 20px);
+      left: 12px;
+      width: calc(100% - 24px);
+      height: calc(44% - 32px);
+    }
+    .scene-preview-badge {
+      top: calc(56% + 32px);
+      left: 24px;
+    }
+  }
+
   @media (min-width: 2200px) {
-    .dock { padding: 10px; bottom: 22px; }
+    .dock { padding: 10px; bottom: 22px; border-radius: 999px; }
+    .dock.settings-mode { border-radius: 36px; }
     .dock button { width: 60px; height: 60px; }
     .dock button svg { width: 30px; height: 30px; }
-    .dock #eraserBtn svg { width: 38px; height: 38px; }
+    .dock #eraserBtn svg { width: 36px; height: 36px; }
     .tools .divider { height: 38px; }
     .dock.settings-mode .tools { top: 10px; left: 10px; }
     .settings-content { top: 10px; left: 10px; width: 280px; gap: 10px; }
     .settings-row { height: 40px; }
-    .size-value { width: 54px; height: 40px; font-size: 15px; border-radius: 10px; }
+    .size-value { width: 54px; height: 40px; font-size: 15px; border-radius: 999px; }
     .colors { height: 40px; }
     .dock .color-swatch { width: 40px; height: 40px; border-radius: 0; }
     .settings-row input[type="range"] { height: 40px; }
@@ -989,13 +1656,13 @@
     .settings-row input[type="range"]::-moz-range-track { height: 8px; }
     .settings-row input[type="range"]::-moz-range-progress { height: 8px; }
     .settings-row input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
-    .cm-panel { width: 320px; padding: 18px; border-radius: 34px; gap: 14px; }
-    .cp-preview { width: 40px; height: 40px; border-radius: 12px; }
-    .cp-hex { height: 40px; width: 112px; font-size: 16px; border-radius: 11px; padding: 0 11px; }
-    .cp-area { height: 200px; border-radius: 16px; }
+    .cm-panel { width: 330px; padding: 22px; border-radius: 42px; gap: 16px; }
+    .cp-preview { width: 42px; height: 42px; border-radius: 999px; }
+    .cp-hex { height: 42px; width: 118px; font-size: 16px; border-radius: 999px; padding: 0 14px; }
+    .cp-area { height: 200px; border-radius: 26px; }
     .cp-hue { height: 24px; }
     .cp-dot { width: 20px; height: 20px; border-width: 3px; }
-    .cm-btn { height: 48px; font-size: 15px; border-radius: 12px; }
+    .cm-btn { height: 48px; font-size: 15px; border-radius: 999px; }
     .fab-dock { padding: 10px; bottom: 22px; left: 22px; }
     .fab-dock button { width: 60px; height: 60px; }
     .fab-dock button svg { width: 30px; height: 30px; }
@@ -1004,14 +1671,16 @@
 
   @media (max-width: 480px) {
     .dock { bottom: 10px; padding: 6px; }
+    .dock.settings-mode { border-radius: 26px; }
     .dock button { width: 42px; height: 42px; }
     .dock button svg { width: 21px; height: 21px; }
-    .dock #eraserBtn svg { width: 26px; height: 26px; }
+    .dock #eraserBtn svg { width: 25px; height: 25px; }
     .tools .divider { height: 24px; }
     .dock.settings-mode .tools { top: 6px; left: 6px; }
     .settings-content { top: 6px; left: 6px; width: 182px; gap: 6px; }
+    .dock.shapes-settings .settings-content { width: 224px; }
     .settings-row { height: 28px; }
-    .size-value { width: 36px; height: 28px; font-size: 12px; border-radius: 7px; }
+    .size-value { width: 38px; height: 28px; font-size: 12px; border-radius: 999px; }
     .colors { height: 26px; }
     .dock .color-swatch { width: 26px; height: 26px; border-radius: 0; }
     .settings-row input[type="range"] { height: 28px; }
@@ -1022,36 +1691,141 @@
     .settings-row input[type="range"]::-moz-range-track { height: 5px; }
     .settings-row input[type="range"]::-moz-range-progress { height: 5px; }
     .settings-row input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; }
-    .cm-panel { width: 232px; padding: 12px; border-radius: 24px; gap: 10px; }
-    .cp-preview { width: 28px; height: 28px; border-radius: 8px; }
-    .cp-hex { height: 28px; width: 84px; font-size: 12.5px; border-radius: 8px; padding: 0 8px; }
-    .cp-area { height: 130px; border-radius: 12px; }
+    .cm-panel { width: 240px; padding: 15px; border-radius: 30px; gap: 12px; }
+    .cp-preview { width: 32px; height: 32px; border-radius: 999px; }
+    .cp-hex { height: 32px; width: 92px; font-size: 12.5px; border-radius: 999px; padding: 0 10px; }
+    .cp-area { height: 132px; border-radius: 18px; }
     .cp-hue { height: 16px; }
     .cp-dot { width: 14px; height: 14px; border-width: 2px; }
-    .cm-btn { height: 36px; font-size: 12.5px; border-radius: 9px; }
+    .cm-btn { height: 38px; font-size: 12.5px; border-radius: 999px; }
     .fab-dock { bottom: 10px; left: 10px; padding: 6px; }
     .fab-dock button { width: 42px; height: 42px; }
     .fab-dock button svg { width: 21px; height: 21px; }
     .fab-dock.corner-right { right: 10px; }
 
     .slides-topbar { top: max(12px, env(safe-area-inset-top)); padding: 0 14px; }
-    .slides-title { padding: 7px 12px; font-size: 13px; }
+    .slides-title { padding: 0; font-size: 13px; }
     .slides-close { width: 38px; height: 38px; }
-    .slides-strip-wrap { padding: 18px 0 calc(12px + env(safe-area-inset-bottom)); }
-    .slides-strip { gap: 10px; padding: 6px 14px; }
-    .slide-thumb { width: 132px; height: 88px; padding: 5px; border-radius: 13px; }
-    .slide-thumb canvas { border-radius: 7px; }
-    .slide-add { width: 88px; height: 88px; border-radius: 13px; font-size: 34px; }
-    .slide-index { left: 6px; bottom: 5px; font-size: 9.5px; }
+    .slide-card, .quick-slide-card { border-radius: 20px; }
+    .slide-card-num { left: 9px; top: 9px; padding: 2px 7px; font-size: 10px; }
+    .slides-actions { bottom: calc(16px + env(safe-area-inset-bottom)); gap: 10px; }
+    .slides-action { width: 52px; height: 52px; }
   }
 </style>
 </head>
 <body>
 
+<div id="cursor-debug">Курсор готов</div>
+
+<div class="selection-bar" id="selectionBar" aria-label="Действия со штрихом">
+  <button type="button" class="sel-delete" id="selDeleteBtn" title="Удалить" aria-label="Удалить">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16"/>
+      <path d="M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"/>
+      <path d="M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12"/>
+    </svg>
+  </button>
+  <button type="button" id="selLayerDownBtn" title="На слой ниже" aria-label="На слой ниже">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14"/>
+      <path d="M6 13l6 6 6-6"/>
+    </svg>
+  </button>
+  <button type="button" id="selLayerUpBtn" title="На слой выше" aria-label="На слой выше">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5"/>
+      <path d="M6 11l6-6 6 6"/>
+    </svg>
+  </button>
+</div>
+
+<div class="shape-prompt" id="shapePrompt">
+  Чтобы начертить фигуру, зажмите стилус на нужной позиции фигуры и отведите от неё — так задаются и размер, и поворот
+</div>
+
+<div class="scene-preview-badge" id="scenePreviewBadge">Предпросмотр — нажмите, чтобы закрыть</div>
+
 <div id="scene">
   <canvas id="grid"></canvas>
   <canvas id="board"></canvas>
   <canvas id="cursor-layer"></canvas>
+</div>
+
+<aside class="settings-drawer" id="settingsDrawer" aria-label="Настройки">
+  <div class="drawer-header">
+    <div class="drawer-title">Настройки</div>
+    <button type="button" class="drawer-close" id="drawerCloseBtn" title="Закрыть настройки" aria-label="Закрыть настройки">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="M6 6l12 12"/>
+        <path d="M18 6L6 18"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 1. Толщина штриха / инструмента -->
+  <div class="setting-block">
+    <div class="setting-top">
+      <span class="setting-label">1. Толщина штриха</span>
+      <input type="text" inputmode="numeric" maxlength="2" class="setting-badge" id="drawerSizeInput" value="3" aria-label="Толщина штриха">
+    </div>
+    <input type="range" class="styled-slider" id="drawerSizeSlider" min="1" max="70" value="3">
+  </div>
+
+  <!-- 2. Цвет штриха и фигуры -->
+  <div class="setting-block">
+    <div class="setting-top">
+      <span class="setting-label">2. Цвет</span>
+      <span class="setting-badge" id="drawerColorHex">#1A1A1A</span>
+    </div>
+    <div class="drawer-colors" id="drawerColors"></div>
+  </div>
+
+  <!-- 3. Форма фигуры -->
+  <div class="setting-block">
+    <div class="setting-top">
+      <span class="setting-label">3. Фигура по умолчанию</span>
+      <span class="setting-badge" id="drawerShapeBadge">Квадрат</span>
+    </div>
+    <div class="drawer-shapes" id="drawerShapes">
+      <button type="button" class="drawer-shape-btn active" data-shape="square">Квадрат</button>
+      <button type="button" class="drawer-shape-btn" data-shape="circle">Круг</button>
+      <button type="button" class="drawer-shape-btn" data-shape="arrow">Стрела</button>
+    </div>
+  </div>
+
+  <!-- 4. Шаг сетки -->
+  <div class="setting-block">
+    <div class="setting-top">
+      <span class="setting-label">4. Шаг сетки</span>
+      <span class="setting-badge" id="drawerGridStepVal">25 px</span>
+    </div>
+    <input type="range" class="styled-slider" id="drawerGridStepSlider" min="10" max="80" value="25">
+  </div>
+
+  <!-- 5. Яркость сетки -->
+  <div class="setting-block">
+    <div class="setting-top">
+      <span class="setting-label">5. Яркость сетки</span>
+      <span class="setting-badge" id="drawerGridAlphaVal">8%</span>
+    </div>
+    <input type="range" class="styled-slider" id="drawerGridAlphaSlider" min="0" max="40" value="8">
+  </div>
+
+  <!-- 6. Сглаживание штриха -->
+  <div class="setting-block">
+    <div class="setting-top">
+      <span class="setting-label">6. Сглаживание</span>
+      <span class="setting-badge" id="drawerSmoothVal">15 ms</span>
+    </div>
+    <input type="range" class="styled-slider" id="drawerSmoothSlider" min="0" max="60" value="15">
+  </div>
+</aside>
+
+<div class="quick-slide-3d" id="quickSlide3d" aria-hidden="true">
+  <div class="quick-slide-stage" id="quickSlideStage"></div>
 </div>
 
 <div class="slides-ui" id="slidesUi" aria-hidden="true">
@@ -1066,8 +1840,25 @@
       </svg>
     </button>
   </div>
-  <div class="slides-strip-wrap" id="slidesStripWrap">
-    <div class="slides-strip" id="slidesStrip"></div>
+  <div class="slides-carousel" id="slidesCarousel">
+    <div class="slides-stage" id="slidesStage"></div>
+  </div>
+  <div class="slides-actions">
+    <button class="slides-action slides-add-fab" id="slidesAddFab" title="Новый слайд" aria-label="Новый слайд">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14"/>
+        <path d="M5 12h14"/>
+      </svg>
+    </button>
+    <button class="slides-action slides-delete" id="slidesDelete" title="Удалить выбранный слайд" aria-label="Удалить выбранный слайд">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16"/>
+        <path d="M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"/>
+        <path d="M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12"/>
+      </svg>
+    </button>
   </div>
 </div>
 
@@ -1076,6 +1867,14 @@
 
 <div class="dock" id="dock">
   <div class="tools" id="tools">
+    <button id="cursorBtn" title="Курсор" aria-label="Курсор">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <path d="M5 4l13 7.2-5.6 1.5-2.6 5.3L5 4z"
+              vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
     <button id="penBtn" class="active" title="Ручка" aria-label="Ручка">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
@@ -1094,6 +1893,14 @@
           <line x1="10" y1="9" x2="10" y2="15"
                 vector-effect="non-scaling-stroke"/>
         </g>
+      </svg>
+    </button>
+    <button id="shapesBtn" title="Фигуры" aria-label="Фигуры">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <rect x="3.5" y="4.5" width="9.5" height="9.5" rx="2" vector-effect="non-scaling-stroke"/>
+        <circle cx="15.5" cy="15.5" r="5" vector-effect="non-scaling-stroke"/>
       </svg>
     </button>
     <div class="divider"></div>
@@ -1127,6 +1934,27 @@
   </div>
 
   <div class="settings-content" id="settingsContent">
+    <div class="shape-picker" id="shapePicker">
+      <button type="button" class="shape-choice-btn active" data-shape="square" id="shapeSquareBtn" title="Квадрат">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="4" y="4" width="16" height="16" rx="2"/>
+        </svg>
+        <span>Квадрат</span>
+      </button>
+      <button type="button" class="shape-choice-btn" data-shape="circle" id="shapeCircleBtn" title="Круг">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="8.5"/>
+        </svg>
+        <span>Круг</span>
+      </button>
+      <button type="button" class="shape-choice-btn" data-shape="arrow" id="shapeArrowBtn" title="Стрела">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/>
+          <path d="M13 6l6 6-6 6"/>
+        </svg>
+        <span>Стрела</span>
+      </button>
+    </div>
     <div class="settings-row">
       <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2"
              class="size-value" id="sizeValue" value="3" aria-label="Размер">
@@ -1159,7 +1987,7 @@
       <button class="color-swatch" data-color="#f06292" style="background:#f06292" title="Розовый светлый" aria-label="Розовый светлый"></button>
       <button class="color-swatch custom" id="customBtn" title="Свой цвет" aria-label="Свой цвет">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="3" stroke-linecap="round">
+             stroke-width="2.5" stroke-linecap="round">
           <path d="M12 5v14"/><path d="M5 12h14"/>
         </svg>
       </button>
@@ -1171,7 +1999,7 @@
   <div class="divider"></div>
   <button id="forgetBtn" title="Забыть" aria-label="Забыть">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
     </svg>
   </button>
@@ -1188,9 +2016,18 @@
 </div>
 
 <div class="fab-dock corner-right" id="slidesDock">
-  <button id="slidesBtn" title="Слайды" aria-label="Слайды">
+  <button id="boardSettingsBtn" title="Настройки" aria-label="Настройки">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+         vector-effect="non-scaling-stroke">
+      <circle cx="12" cy="12" r="3" vector-effect="non-scaling-stroke"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+            vector-effect="non-scaling-stroke"/>
+    </svg>
+  </button>
+  <button id="slidesBtn" title="Слайды (нажмите для обзора или свайпните влево/вправо)" aria-label="Слайды">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="8" width="14" height="11" rx="3"/>
       <rect x="7" y="3" width="14" height="11" rx="3" fill="#ffffff"/>
     </svg>
@@ -1231,27 +2068,55 @@
 
 <script>
 (() => {
+  const sceneEl = document.getElementById('scene');
+  const settingsDrawer = document.getElementById('settingsDrawer');
+  const drawerCloseBtn = document.getElementById('drawerCloseBtn');
+  const drawerSizeInput = document.getElementById('drawerSizeInput');
+  const drawerSizeSlider = document.getElementById('drawerSizeSlider');
+  const drawerColorHex = document.getElementById('drawerColorHex');
+  const drawerColorsEl = document.getElementById('drawerColors');
+  const drawerShapeBadge = document.getElementById('drawerShapeBadge');
+  const drawerShapeBtns = Array.from(document.querySelectorAll('.drawer-shape-btn'));
+  const drawerGridStepSlider = document.getElementById('drawerGridStepSlider');
+  const drawerGridStepVal = document.getElementById('drawerGridStepVal');
+  const drawerGridAlphaSlider = document.getElementById('drawerGridAlphaSlider');
+  const drawerGridAlphaVal = document.getElementById('drawerGridAlphaVal');
+  const drawerSmoothSlider = document.getElementById('drawerSmoothSlider');
+  const drawerSmoothVal = document.getElementById('drawerSmoothVal');
+
   const gridCanvas = document.getElementById('grid');
   const gridCtx = gridCanvas.getContext('2d');
   const canvas = document.getElementById('board');
   const ctx = canvas.getContext('2d');
   const cursorCanvas = document.getElementById('cursor-layer');
   const cursorCtx = cursorCanvas.getContext('2d');
+  const cursorDebug = document.getElementById('cursor-debug');
+  const selectionBar = document.getElementById('selectionBar');
+  const selDeleteBtn = document.getElementById('selDeleteBtn');
+  const selLayerDownBtn = document.getElementById('selLayerDownBtn');
+  const selLayerUpBtn = document.getElementById('selLayerUpBtn');
+  const shapePrompt = document.getElementById('shapePrompt');
   const dock = document.getElementById('dock');
   const fabDock = document.getElementById('fabDock');
   const slidesDock = document.getElementById('slidesDock');
   const overlay = document.getElementById('overlay');
   const preview = document.getElementById('preview');
-  const scene = document.getElementById('scene');
+  const quickSlide3d = document.getElementById('quickSlide3d');
+  const quickSlideStage = document.getElementById('quickSlideStage');
   const slidesUi = document.getElementById('slidesUi');
   const slidesOverlay = document.getElementById('slidesOverlay');
   const slidesClose = document.getElementById('slidesClose');
-  const slidesStrip = document.getElementById('slidesStrip');
-  const slidesStripWrap = document.getElementById('slidesStripWrap');
+  const slidesCarousel = document.getElementById('slidesCarousel');
+  const slidesStage = document.getElementById('slidesStage');
+  const slidesAddFab = document.getElementById('slidesAddFab');
+  const slidesDelete = document.getElementById('slidesDelete');
   const slidesCount = document.getElementById('slidesCount');
 
+  const cursorBtn = document.getElementById('cursorBtn');
   const penBtn = document.getElementById('penBtn');
   const eraserBtn = document.getElementById('eraserBtn');
+  const shapesBtn = document.getElementById('shapesBtn');
+  const shapeChoiceBtns = Array.from(document.querySelectorAll('.shape-choice-btn'));
   const undoBtn = document.getElementById('undoBtn');
   const redoBtn = document.getElementById('redoBtn');
   const clearBtn = document.getElementById('clearBtn');
@@ -1271,6 +2136,7 @@
   const cpCancel = document.getElementById('cpCancel');
 
   const fsBtn = document.getElementById('fsBtn');
+  const boardSettingsBtn = document.getElementById('boardSettingsBtn');
   const slidesBtn = document.getElementById('slidesBtn');
   const forgetBtn = document.getElementById('forgetBtn');
   const confirmModal = document.getElementById('confirmModal');
@@ -1280,11 +2146,23 @@
   const confirmTitle = document.getElementById('confirmTitle');
   const confirmSub = document.getElementById('confirmSub');
 
+  const TOOL_BUTTONS = {
+    pen: penBtn,
+    eraser: eraserBtn,
+    shapes: shapesBtn
+  };
+
   const MAX_SIZE = 70;
   const MAX_UNDO = 100;
-  const GRID_STEP = 25;
+  let gridStep = 25;
+  let gridAlpha = 0.08;
+  let smoothTau = 0.015;
 
+  let boardSettingsDrawerOpen = false;
   let tool = 'pen';
+  let shapeType = 'square';
+  let shapeSelected = false;
+  let shapePlacingActive = false;
   let penColor = '#1a1a1a';
 
   let penSize = 3;
@@ -1295,7 +2173,9 @@
   let redoStack = [];
   let current = null;
 
-  /* Слайды: у каждого своя страница, история и штрихи */
+  let selectedStrokes = new Set();
+  let selDrag = null;
+
   let slides = [];
   let activeSlideIndex = 0;
   let slidesOpen = false;
@@ -1307,13 +2187,218 @@
 
   let settingsOpen = false;
   let settingsTool = null;
-  let lastClickedTool = null;
+  let lastClickedTool = 'pen';
 
   let previewHideTimer = null;
   let dockFinalTop = null;
   let dockHideTimer = 0;
+  let dockAnim = null;
 
   const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+  function updateSliderVisual(slider) {
+    const min = +slider.min;
+    const max = +slider.max;
+    const v = +slider.value;
+    const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
+    slider.style.setProperty('--fill', pct + '%');
+  }
+
+  function syncDrawerUI() {
+    const activeSize = tool === 'eraser' ? eraserSize : penSize;
+    drawerSizeSlider.value = activeSize;
+    drawerSizeInput.value = activeSize;
+    updateSliderVisual(drawerSizeSlider);
+
+    drawerColorHex.textContent = penColor.toUpperCase();
+    drawerColorsEl.querySelectorAll('.drawer-swatch').forEach(btn => {
+      if (btn.dataset.color) {
+        btn.classList.toggle('active', btn.dataset.color.toLowerCase() === penColor.toLowerCase());
+      }
+    });
+
+    const shapeNames = { square: 'Квадрат', circle: 'Круг', arrow: 'Стрела' };
+    drawerShapeBadge.textContent = shapeNames[shapeType] || 'Квадрат';
+    drawerShapeBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.shape === shapeType);
+    });
+
+    drawerGridStepSlider.value = gridStep;
+    drawerGridStepVal.textContent = gridStep + ' px';
+    updateSliderVisual(drawerGridStepSlider);
+
+    const alphaPct = Math.round(gridAlpha * 100);
+    drawerGridAlphaSlider.value = alphaPct;
+    drawerGridAlphaVal.textContent = alphaPct + '%';
+    updateSliderVisual(drawerGridAlphaSlider);
+
+    const smoothMs = Math.round(smoothTau * 1000);
+    drawerSmoothSlider.value = smoothMs;
+    drawerSmoothVal.textContent = smoothMs + ' ms';
+    updateSliderVisual(drawerSmoothSlider);
+  }
+
+  function buildDrawerSwatches() {
+    drawerColorsEl.textContent = '';
+    document.querySelectorAll('#colors .color-swatch:not(.custom)').forEach(sw => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'drawer-swatch';
+      btn.dataset.color = sw.dataset.color;
+      btn.style.background = sw.dataset.color;
+      btn.title = sw.title;
+      btn.setAttribute('aria-label', sw.title);
+      btn.addEventListener('click', () => {
+        penColor = sw.dataset.color;
+        setActiveSwatch(sw);
+        syncDrawerUI();
+        if (settingsOpen) showPreview();
+      });
+      drawerColorsEl.appendChild(btn);
+    });
+    const plusBtn = document.createElement('button');
+    plusBtn.type = 'button';
+    plusBtn.className = 'drawer-swatch custom';
+    plusBtn.textContent = '+';
+    plusBtn.title = 'Свой цвет';
+    plusBtn.addEventListener('click', () => openPop());
+    drawerColorsEl.appendChild(plusBtn);
+  }
+
+  function openBoardSettingsDrawer() {
+    if (boardSettingsDrawerOpen) return;
+    finalizeIfDrawing();
+    setShapePlacing(false);
+    clearSelection();
+    if (settingsOpen) closeSettings();
+    boardSettingsDrawerOpen = true;
+    document.body.classList.add('board-settings-open');
+    syncDrawerUI();
+    setTimeout(resizeCanvas, 60);
+    setTimeout(resizeCanvas, 440);
+  }
+
+  function closeBoardSettingsDrawer() {
+    if (!boardSettingsDrawerOpen) return;
+    boardSettingsDrawerOpen = false;
+    document.body.classList.remove('board-settings-open');
+    setTimeout(resizeCanvas, 60);
+    setTimeout(resizeCanvas, 440);
+  }
+
+  drawerCloseBtn.addEventListener('click', closeBoardSettingsDrawer);
+
+  sceneEl.addEventListener('click', () => {
+    if (boardSettingsDrawerOpen) {
+      closeBoardSettingsDrawer();
+    }
+  });
+
+  drawerSizeSlider.addEventListener('input', () => {
+    const v = +drawerSizeSlider.value;
+    if (tool === 'eraser') eraserSize = v;
+    else penSize = v;
+    sizeSlider.value = v;
+    sizeValue.value = v;
+    updateSliderFill();
+    syncDrawerUI();
+  });
+
+  drawerSizeInput.addEventListener('input', () => {
+    const cleaned = drawerSizeInput.value.replace(/\D/g, '');
+    drawerSizeInput.value = cleaned;
+    if (!cleaned) return;
+    const v = Math.max(1, Math.min(MAX_SIZE, parseInt(cleaned, 10)));
+    drawerSizeSlider.value = v;
+    if (tool === 'eraser') eraserSize = v;
+    else penSize = v;
+    sizeSlider.value = v;
+    sizeValue.value = v;
+    updateSliderFill();
+    updateSliderVisual(drawerSizeSlider);
+  });
+
+  drawerSizeInput.addEventListener('blur', () => {
+    let v = parseInt(drawerSizeInput.value, 10);
+    if (isNaN(v) || v < 1) v = 1;
+    if (v > MAX_SIZE) v = MAX_SIZE;
+    if (tool === 'eraser') eraserSize = v;
+    else penSize = v;
+    syncDrawerUI();
+  });
+
+  drawerShapeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      shapeType = btn.dataset.shape;
+      shapeSelected = true;
+      shapeChoiceBtns.forEach(b => b.classList.toggle('active', b.dataset.shape === shapeType));
+      updateShapePromptText();
+      syncDrawerUI();
+    });
+  });
+
+  drawerGridStepSlider.addEventListener('input', () => {
+    gridStep = +drawerGridStepSlider.value;
+    syncDrawerUI();
+    drawGrid();
+  });
+
+  drawerGridAlphaSlider.addEventListener('input', () => {
+    gridAlpha = (+drawerGridAlphaSlider.value) / 100;
+    syncDrawerUI();
+    drawGrid();
+  });
+
+  drawerSmoothSlider.addEventListener('input', () => {
+    smoothTau = (+drawerSmoothSlider.value) / 1000;
+    syncDrawerUI();
+  });
+
+  function updateShapePromptText() {
+    const names = { square: 'квадрат', circle: 'круг', arrow: 'стрелу' };
+    const n = names[shapeType] || 'фигуру';
+    shapePrompt.textContent = `Чтобы начертить ${n}, зажмите стилус на нужной позиции фигуры и отведите от неё — так задаются и размер, и поворот`;
+  }
+
+  function setShapePlacing(active) {
+    shapePlacingActive = !!active;
+    document.body.classList.toggle('shape-placing-mode', shapePlacingActive);
+    if (shapePlacingActive) {
+      updateShapePromptText();
+      canvas.style.cursor = 'crosshair';
+    } else if (tool === 'shapes') {
+      canvas.style.cursor = 'default';
+    }
+  }
+
+  function updateCursorDebug(extra = '') {
+    if (tool !== 'cursor') return;
+    const count = strokes.length;
+    const modeName = selDrag
+      ? (selDrag.mode === 'box' ? 'рамка' : 'перенос')
+      : 'рука';
+    cursorDebug.textContent = `Курсор: объектов ${count} | выделено ${selectedStrokes.size} | ${modeName}${extra ? ' (' + extra + ')' : ''}`;
+  }
+
+  function cloneStroke(s) {
+    const copy = {
+      kind: s.kind,
+      color: s.color,
+      size: s.size
+    };
+    if (s.kind === 'shape') {
+      copy.shapeType = s.shapeType;
+      copy.origin = { x: s.origin.x, y: s.origin.y };
+      copy.end = { x: s.end.x, y: s.end.y };
+    } else {
+      copy.points = s.points.map(p => ({ x: p.x, y: p.y }));
+    }
+    return copy;
+  }
+
+  function cloneStrokesArray(arr) {
+    return arr.map(cloneStroke);
+  }
 
   function applyStrokeStyle(s, c) {
     c.lineJoin = 'round';
@@ -1355,13 +2440,70 @@
     c.lineTo(pts[n - 1].x, pts[n - 1].y);
   }
 
-  function renderStroke(s) {
-    applyStrokeStyle(s, ctx);
-    buildPath(ctx, s);
-    if (s.points.length === 1) ctx.fill();
-    else ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
+  function getShapeGeometry(s) {
+    const ox = s.origin.x;
+    const oy = s.origin.y;
+    const dx = s.end.x - ox;
+    const dy = s.end.y - oy;
+    const dist = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    return { ox, oy, dx, dy, dist, angle };
+  }
+
+  function renderShape(s, c) {
+    applyStrokeStyle(s, c);
+    const { ox, oy, dist, angle } = getShapeGeometry(s);
+    if (dist < 0.5) {
+      c.beginPath();
+      c.arc(ox, oy, s.size / 2, 0, Math.PI * 2);
+      c.fill();
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      return;
+    }
+
+    c.save();
+    c.translate(ox, oy);
+    c.rotate(angle);
+
+    if (s.shapeType === 'square') {
+      const side = dist;
+      c.beginPath();
+      c.rect(0, -side / 2, side, side);
+      c.stroke();
+    } else if (s.shapeType === 'circle') {
+      const r = dist / 2;
+      c.beginPath();
+      c.arc(r, 0, r, 0, Math.PI * 2);
+      c.stroke();
+    } else {
+      const headLen = Math.min(dist * 0.35, Math.max(12, s.size * 3.4));
+      const headAngle = Math.PI / 6;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(dist, 0);
+      c.moveTo(dist - headLen * Math.cos(headAngle), -headLen * Math.sin(headAngle));
+      c.lineTo(dist, 0);
+      c.lineTo(dist - headLen * Math.cos(headAngle), headLen * Math.sin(headAngle));
+      c.stroke();
+    }
+
+    c.restore();
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+  }
+
+  function renderStroke(s, targetCtx = ctx) {
+    if (s.kind === 'shape') {
+      renderShape(s, targetCtx);
+      return;
+    }
+    applyStrokeStyle(s, targetCtx);
+    buildPath(targetCtx, s);
+    if (s.points.length === 1) targetCtx.fill();
+    else targetCtx.stroke();
+    targetCtx.globalCompositeOperation = 'source-over';
+    targetCtx.globalAlpha = 1;
   }
 
   function clearLayer(c, cv) {
@@ -1373,15 +2515,354 @@
 
   function redrawAll() {
     clearLayer(ctx, canvas);
-    for (const s of strokes) renderStroke(s);
-    if (current) renderStroke(current);
+    for (const s of strokes) renderStroke(s, ctx);
+    if (current) renderStroke(current, ctx);
+    renderSelectionOverlay();
+    updateCursorDebug();
   }
 
-  /* ---------- Сетка (чёткая, в device-пикселях) ---------- */
+  /* ---------- Выделение, слои и перетаскивание объектов ---------- */
+  function isSelectable(s) {
+    return s && (s.kind === 'pen' || s.kind === 'shape');
+  }
+
+  function getStrokeBounds(s) {
+    if (s.kind === 'shape') {
+      const { ox, oy, dist, angle } = getShapeGeometry(s);
+      const pts = [];
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const toWorld = (lx, ly) => ({
+        x: ox + lx * cos - ly * sin,
+        y: oy + lx * sin + ly * cos
+      });
+      if (s.shapeType === 'square') {
+        const side = dist;
+        pts.push(toWorld(0, -side / 2), toWorld(side, -side / 2), toWorld(side, side / 2), toWorld(0, side / 2));
+      } else if (s.shapeType === 'circle') {
+        const r = dist / 2;
+        pts.push(toWorld(0, -r), toWorld(dist, -r), toWorld(dist, r), toWorld(0, r));
+      } else {
+        pts.push(toWorld(0, 0), toWorld(dist, 0));
+      }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const pad = Math.max(s.size / 2, 6);
+      return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
+    }
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of s.points) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+    if (!isFinite(minX)) return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+    const pad = Math.max(s.size / 2, 6);
+    return {
+      minX: minX - pad,
+      minY: minY - pad,
+      maxX: maxX + pad,
+      maxY: maxY + pad
+    };
+  }
+
+  function getSelectionBox() {
+    pruneSelection();
+    if (!selectedStrokes.size) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    selectedStrokes.forEach(s => {
+      const b = getStrokeBounds(s);
+      if (b.minX < minX) minX = b.minX;
+      if (b.minY < minY) minY = b.minY;
+      if (b.maxX > maxX) maxX = b.maxX;
+      if (b.maxY > maxY) maxY = b.maxY;
+    });
+    if (!isFinite(minX)) return null;
+    return {
+      minX: minX - 4,
+      minY: minY - 4,
+      maxX: maxX + 4,
+      maxY: maxY + 4
+    };
+  }
+
+  function hitTestPenStroke(s, p) {
+    if (!isSelectable(s)) return false;
+    const b = getStrokeBounds(s);
+    const pad = 16;
+    return p.x >= b.minX - pad && p.x <= b.maxX + pad &&
+           p.y >= b.minY - pad && p.y <= b.maxY + pad;
+  }
+
+  function findPenStrokeAt(p) {
+    for (let i = strokes.length - 1; i >= 0; i--) {
+      if (hitTestPenStroke(strokes[i], p)) return strokes[i];
+    }
+    return null;
+  }
+
+  function strokeIntersectsBox(s, x1, y1, x2, y2) {
+    if (!isSelectable(s)) return false;
+    const rx1 = Math.min(x1, x2);
+    const rx2 = Math.max(x1, x2);
+    const ry1 = Math.min(y1, y2);
+    const ry2 = Math.max(y1, y2);
+    const b = getStrokeBounds(s);
+    return !(b.maxX < rx1 || b.minX > rx2 || b.maxY < ry1 || b.minY > ry2);
+  }
+
+  function pruneSelection() {
+    for (const s of Array.from(selectedStrokes)) {
+      if (!strokes.includes(s) || !isSelectable(s)) selectedStrokes.delete(s);
+    }
+  }
+
+  function syncSelectionBar() {
+    pruneSelection();
+    const isDraggingMove = selDrag && selDrag.mode === 'move';
+    if (tool !== 'cursor' || slidesOpen || boardSettingsDrawerOpen || isDraggingMove || !selectedStrokes.size) {
+      selectionBar.classList.remove('visible');
+      selectionBar.style.transform = 'translate3d(-9999px, -9999px, 0) scale(0.92)';
+      return;
+    }
+
+    const box = getSelectionBox();
+    if (!box) {
+      selectionBar.classList.remove('visible');
+      return;
+    }
+
+    const indices = [];
+    selectedStrokes.forEach(s => {
+      const idx = strokes.indexOf(s);
+      if (idx !== -1) indices.push(idx);
+    });
+    const minIdx = Math.min(...indices);
+    const maxIdx = Math.max(...indices);
+    selLayerDownBtn.disabled = minIdx <= 0;
+    selLayerUpBtn.disabled = maxIdx >= strokes.length - 1;
+
+    selectionBar.classList.add('visible');
+    selectionBar.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+    const barRect = selectionBar.getBoundingClientRect();
+    const centerX = (box.minX + box.maxX) / 2;
+    let x = centerX - barRect.width / 2;
+    let y = box.minY - barRect.height - 10;
+
+    const pad = 10;
+    x = Math.max(pad, Math.min(window.innerWidth - barRect.width - pad, x));
+    if (y < pad) {
+      y = Math.min(window.innerHeight - barRect.height - pad, box.maxY + 10);
+    }
+
+    selectionBar.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) scale(1)`;
+  }
+
+  function clearSelection() {
+    selectedStrokes.clear();
+    selDrag = null;
+    syncSelectionBar();
+    if (tool === 'cursor') {
+      canvas.style.cursor = 'default';
+      renderSelectionOverlay();
+      updateCursorDebug();
+    }
+  }
+
+  function renderSelectionOverlay() {
+    clearLayer(cursorCtx, cursorCanvas);
+    if (tool !== 'cursor') {
+      syncSelectionBar();
+      return;
+    }
+    pruneSelection();
+
+    const box = getSelectionBox();
+    if (box) {
+      cursorCtx.save();
+      cursorCtx.strokeStyle = '#1a1a1a';
+      cursorCtx.lineWidth = 2.5;
+      cursorCtx.setLineDash([6, 4]);
+      cursorCtx.strokeRect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY);
+      cursorCtx.restore();
+    }
+
+    if (selDrag && selDrag.mode === 'box') {
+      const x = Math.min(selDrag.startX, selDrag.curX);
+      const y = Math.min(selDrag.startY, selDrag.curY);
+      const w = Math.abs(selDrag.curX - selDrag.startX);
+      const h = Math.abs(selDrag.curY - selDrag.startY);
+      cursorCtx.save();
+      cursorCtx.fillStyle = 'rgba(26, 26, 26, 0.1)';
+      cursorCtx.fillRect(x, y, w, h);
+      cursorCtx.strokeStyle = '#1a1a1a';
+      cursorCtx.lineWidth = 2;
+      cursorCtx.setLineDash([5, 3]);
+      cursorCtx.strokeRect(x, y, w, h);
+      cursorCtx.restore();
+    }
+
+    syncSelectionBar();
+  }
+
+  function updateCursorStyle(p) {
+    if (tool !== 'cursor' || drawing || selDrag) return;
+    const hit = findPenStrokeAt(p);
+    if (hit && selectedStrokes.has(hit)) canvas.style.cursor = 'move';
+    else if (hit) canvas.style.cursor = 'pointer';
+    else canvas.style.cursor = 'default';
+  }
+
+  function deleteSelectedStrokes() {
+    pruneSelection();
+    if (!selectedStrokes.size) return;
+    pushUndo();
+    strokes = strokes.filter(s => !selectedStrokes.has(s));
+    selectedStrokes.clear();
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  function shiftSelectedLayer(delta) {
+    pruneSelection();
+    if (!selectedStrokes.size || !delta) return;
+
+    const indexed = strokes.map((s, idx) => ({ s, idx }));
+    const canMove = delta > 0
+      ? indexed.some(item => selectedStrokes.has(item.s) && item.idx < strokes.length - 1)
+      : indexed.some(item => selectedStrokes.has(item.s) && item.idx > 0);
+    if (!canMove) return;
+
+    pushUndo();
+    const next = strokes.slice();
+    if (delta > 0) {
+      for (let i = next.length - 2; i >= 0; i--) {
+        if (selectedStrokes.has(next[i]) && !selectedStrokes.has(next[i + 1])) {
+          const tmp = next[i];
+          next[i] = next[i + 1];
+          next[i + 1] = tmp;
+        }
+      }
+    } else {
+      for (let i = 1; i < next.length; i++) {
+        if (selectedStrokes.has(next[i]) && !selectedStrokes.has(next[i - 1])) {
+          const tmp = next[i];
+          next[i] = next[i - 1];
+          next[i - 1] = tmp;
+        }
+      }
+    }
+    strokes = next;
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  selDeleteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    deleteSelectedStrokes();
+  });
+
+  selLayerDownBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    shiftSelectedLayer(-1);
+  });
+
+  selLayerUpBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    shiftSelectedLayer(1);
+  });
+
+  function snapshotObject(s) {
+    if (s.kind === 'shape') {
+      return {
+        origin: { x: s.origin.x, y: s.origin.y },
+        end: { x: s.end.x, y: s.end.y }
+      };
+    }
+    return s.points.map(pt => ({ x: pt.x, y: pt.y }));
+  }
+
+  function applyObjectDelta(s, snap, dx, dy) {
+    if (s.kind === 'shape') {
+      s.origin = { x: snap.origin.x + dx, y: snap.origin.y + dy };
+      s.end = { x: snap.end.x + dx, y: snap.end.y + dy };
+    } else {
+      s.points = snap.map(pt => ({ x: pt.x + dx, y: pt.y + dy }));
+    }
+  }
+
+  function onWindowPointerMove(e) {
+    if (!selDrag) return;
+    const x = e.clientX;
+    const y = e.clientY;
+    selDrag.curX = x;
+    selDrag.curY = y;
+
+    if (selDrag.mode === 'box') {
+      const next = new Set(selDrag.base);
+      for (const s of strokes) {
+        if (strokeIntersectsBox(s, selDrag.startX, selDrag.startY, x, y)) {
+          next.add(s);
+        }
+      }
+      selectedStrokes = next;
+      renderSelectionOverlay();
+      updateCursorDebug('выделяем');
+    } else if (selDrag.mode === 'move') {
+      const dx = x - selDrag.startX;
+      const dy = y - selDrag.startY;
+      if (!selDrag.moved && Math.hypot(dx, dy) > 1) {
+        pushUndo();
+        selDrag.moved = true;
+        syncSelectionBar();
+      }
+      if (selDrag.moved) {
+        selDrag.snapshots.forEach((snap, s) => {
+          applyObjectDelta(s, snap, dx, dy);
+        });
+        redrawAll();
+      }
+    }
+  }
+
+  function onWindowPointerUp(e) {
+    if (!selDrag) return;
+    if (selDrag.pointerId !== undefined) {
+      try { canvas.releasePointerCapture(selDrag.pointerId); } catch (err) {}
+    }
+    window.removeEventListener('pointermove', onWindowPointerMove);
+    window.removeEventListener('pointerup', onWindowPointerUp);
+    window.removeEventListener('pointercancel', onWindowPointerUp);
+
+    const wasMoved = selDrag.mode === 'move' && selDrag.moved;
+    selDrag = null;
+
+    if (wasMoved) {
+      redoStack = [];
+      persistActiveSlide();
+      updateHistoryButtons();
+    }
+    redrawAll();
+    if (e && e.clientX !== undefined) updateCursorStyle({ x: e.clientX, y: e.clientY });
+    else canvas.style.cursor = 'default';
+  }
+
+  /* ---------- Сетка ---------- */
   function drawGrid() {
     const dpr = window.devicePixelRatio || 1;
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
+    const rect = sceneEl.getBoundingClientRect();
+    const w = Math.max(1, rect.width || window.innerWidth);
+    const h = Math.max(1, rect.height || window.innerHeight);
     const W = Math.round(w * dpr);
     const H = Math.round(h * dpr);
 
@@ -1394,13 +2875,13 @@
     gridCtx.clearRect(0, 0, W, H);
 
     const lineW = Math.max(1, Math.round(dpr));
-    gridCtx.fillStyle = 'rgba(18, 18, 22, 0.08)';
+    gridCtx.fillStyle = `rgba(18, 18, 22, ${gridAlpha})`;
 
-    for (let x = 0; x <= w + 0.5; x += GRID_STEP) {
+    for (let x = 0; x <= w + 0.5; x += gridStep) {
       const px = Math.round(x * dpr);
       gridCtx.fillRect(px, 0, lineW, H);
     }
-    for (let y = 0; y <= h + 0.5; y += GRID_STEP) {
+    for (let y = 0; y <= h + 0.5; y += gridStep) {
       const py = Math.round(y * dpr);
       gridCtx.fillRect(0, py, W, lineW);
     }
@@ -1408,8 +2889,9 @@
 
   function resizeCanvas() {
     const dpr = window.devicePixelRatio || 1;
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
+    const rect = sceneEl.getBoundingClientRect();
+    const w = Math.max(1, rect.width || window.innerWidth);
+    const h = Math.max(1, rect.height || window.innerHeight);
 
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
@@ -1428,11 +2910,15 @@
   }
 
   function clearRing() {
-    cursorCtx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
+    if (tool === 'cursor') {
+      renderSelectionOverlay();
+      return;
+    }
+    clearLayer(cursorCtx, cursorCanvas);
   }
 
   function drawRing(p) {
-    clearRing();
+    clearLayer(cursorCtx, cursorCanvas);
     if (tool !== 'eraser') return;
     const r = eraserSize / 2;
     cursorCtx.beginPath();
@@ -1445,11 +2931,12 @@
     cursorCtx.stroke();
   }
 
-  const pointerPos = (e) => ({ x: e.clientX, y: e.clientY });
+  const pointerPos = (e) => {
+    const rect = sceneEl.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
 
-  /* ---------- Сглаживание ввода ---------- */
   let smX = null, smY = null, smT = 0;
-  const SMOOTH_TAU = 0.015;
   const MIN_DIST_SQ = 2.25;
   const MAX_LAG = 6;
 
@@ -1466,7 +2953,7 @@
     }
     const rawDt = t - smT;
     const dt = (rawDt > 0 && rawDt < 1000) ? rawDt / 1000 : 0.016;
-    const a = 1 - Math.exp(-dt / SMOOTH_TAU);
+    const a = smoothTau > 0 ? (1 - Math.exp(-dt / smoothTau)) : 1;
     smX += (p.x - smX) * a;
     smY += (p.y - smY) * a;
     smT = t;
@@ -1480,7 +2967,6 @@
     return { x: smX, y: smY };
   }
 
-  /* ---------- Живая перерисовка штриха ---------- */
   let liveSnap = document.createElement('canvas');
   let liveRAF = 0;
 
@@ -1501,7 +2987,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(liveSnap, 0, 0);
     ctx.restore();
-    renderStroke(current);
+    renderStroke(current, ctx);
   }
 
   function scheduleLiveRedraw() {
@@ -1516,7 +3002,6 @@
     if (liveRAF) { cancelAnimationFrame(liveRAF); liveRAF = 0; }
   }
 
-  /* ---------- Показ/скрытие дока при рисовании ---------- */
   function scheduleHideDock() {
     clearTimeout(dockHideTimer);
     dockHideTimer = setTimeout(() => {
@@ -1535,17 +3020,93 @@
     slidesDock.classList.remove('hidden');
   }
 
-  /* ---------- Рисование ---------- */
   function startStroke(e) {
-    if (activePointerId !== null) return;
+    if (boardSettingsDrawerOpen) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
+    const p = pointerPos(e);
+
+    if (tool === 'cursor') {
+      pruneSelection();
+      const hit = findPenStrokeAt(p);
+      if (hit) {
+        if (e.shiftKey) {
+          if (selectedStrokes.has(hit)) {
+            selectedStrokes.delete(hit);
+            renderSelectionOverlay();
+            updateCursorStyle(p);
+            updateCursorDebug();
+            return;
+          }
+          selectedStrokes.add(hit);
+        } else if (!selectedStrokes.has(hit)) {
+          selectedStrokes = new Set([hit]);
+        }
+        const snapshots = new Map();
+        selectedStrokes.forEach(s => {
+          snapshots.set(s, snapshotObject(s));
+        });
+        selDrag = {
+          mode: 'move',
+          startX: p.x,
+          startY: p.y,
+          curX: p.x,
+          curY: p.y,
+          snapshots,
+          moved: false
+        };
+        canvas.style.cursor = 'grabbing';
+        renderSelectionOverlay();
+        updateCursorDebug('тянем');
+      } else {
+        const base = e.shiftKey ? new Set(selectedStrokes) : new Set();
+        if (!e.shiftKey) selectedStrokes.clear();
+        selDrag = {
+          mode: 'box',
+          startX: p.x,
+          startY: p.y,
+          curX: p.x,
+          curY: p.y,
+          base
+        };
+        canvas.style.cursor = 'crosshair';
+        renderSelectionOverlay();
+        updateCursorDebug('рамка');
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      selDrag.pointerId = e.pointerId;
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+      window.addEventListener('pointercancel', onWindowPointerUp);
+      return;
+    }
+
+    if (tool === 'shapes') {
+      if (!shapeSelected) return;
+      if (activePointerId !== null) return;
+      activePointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      drawing = true;
+      current = {
+        kind: 'shape',
+        shapeType,
+        color: penColor,
+        size: penSize,
+        origin: { x: p.x, y: p.y },
+        end: { x: p.x, y: p.y }
+      };
+      lastPointerPos = p;
+      takeSnapshot();
+      redrawLive();
+      return;
+    }
+
+    if (activePointerId !== null) return;
     activePointerId = e.pointerId;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     drawing = true;
     scheduleHideDock();
 
-    const p = pointerPos(e);
     resetSmoothing(p, e.timeStamp);
     current = {
       kind: tool === 'eraser' ? 'eraser' : 'pen',
@@ -1560,8 +3121,18 @@
   }
 
   function extendStroke(e) {
+    if (boardSettingsDrawerOpen) return;
+    if (tool === 'cursor') return;
     if (!drawing || e.pointerId !== activePointerId) return;
     e.preventDefault();
+
+    const p = pointerPos(e);
+    if (current && current.kind === 'shape') {
+      current.end = { x: p.x, y: p.y };
+      scheduleLiveRedraw();
+      lastPointerPos = p;
+      return;
+    }
 
     let events = [];
     try {
@@ -1578,8 +3149,8 @@
       pts.push(sp);
     }
     scheduleLiveRedraw();
-    lastPointerPos = pointerPos(e);
-    drawRing(pointerPos(e));
+    lastPointerPos = p;
+    drawRing(p);
   }
 
   function finishStroke() {
@@ -1595,11 +3166,23 @@
   }
 
   function endStroke(e) {
+    if (boardSettingsDrawerOpen) return;
+    if (tool === 'cursor') return;
     if (!drawing) return;
     if (activePointerId !== null && e && e.pointerId !== undefined &&
         e.pointerId !== activePointerId) return;
     drawing = false;
     activePointerId = null;
+
+    if (current && current.kind === 'shape') {
+      if (e && e.type === 'pointerup') {
+        current.end = pointerPos(e);
+      }
+      finishStroke();
+      setShapePlacing(false);
+      showDock();
+      return;
+    }
 
     if (current && e && e.type === 'pointerup') {
       const p = pointerPos(e);
@@ -1614,24 +3197,31 @@
   }
 
   function finalizeIfDrawing() {
+    if (selDrag) {
+      onWindowPointerUp(null);
+    }
     if (!drawing) return;
+    const wasShape = current && current.kind === 'shape';
     drawing = false;
     activePointerId = null;
     finishStroke();
+    if (wasShape) {
+      setShapePlacing(false);
+    }
     showDock();
     clearRing();
   }
 
-  /* ---------- История ---------- */
   function pushUndo() {
-    undoStack.push(strokes.slice());
+    undoStack.push(cloneStrokesArray(strokes));
     if (undoStack.length > MAX_UNDO) undoStack.shift();
   }
 
   function undo() {
     if (!undoStack.length) return;
-    redoStack.push(strokes.slice());
+    redoStack.push(cloneStrokesArray(strokes));
     strokes = undoStack.pop();
+    selectedStrokes.clear();
     persistActiveSlide();
     redrawAll();
     updateHistoryButtons();
@@ -1639,8 +3229,9 @@
 
   function redo() {
     if (!redoStack.length) return;
-    undoStack.push(strokes.slice());
+    undoStack.push(cloneStrokesArray(strokes));
     strokes = redoStack.pop();
+    selectedStrokes.clear();
     persistActiveSlide();
     redrawAll();
     updateHistoryButtons();
@@ -1650,6 +3241,7 @@
     if (!strokes.length) return;
     pushUndo();
     strokes = [];
+    selectedStrokes.clear();
     redoStack = [];
     persistActiveSlide();
     redrawAll();
@@ -1662,6 +3254,8 @@
     activePointerId = null;
     current = null;
     strokes = [];
+    selectedStrokes.clear();
+    selDrag = null;
     undoStack = [];
     redoStack = [];
     persistActiveSlide();
@@ -1677,7 +3271,6 @@
     forgetBtn.disabled = !strokes.length && !undoStack.length && !redoStack.length;
   }
 
-  /* ---------- Превью размера ---------- */
   function positionPreview(topPx) {
     const top = (typeof topPx === 'number')
       ? topPx
@@ -1685,9 +3278,16 @@
     preview.style.bottom = (window.innerHeight - top + 10) + 'px';
   }
 
+  function syncPreviewHorizontal() {
+    const rect = dock.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    preview.style.left = Math.round(centerX) + 'px';
+    preview.style.transform = 'translateX(-50%) scale(' + (preview.classList.contains('visible') ? '1' : '0.5') + ')';
+  }
+
   function showPreview() {
     if (!settingsOpen || !settingsTool) return;
-    const isPen = settingsTool === 'pen';
+    const isPen = settingsTool === 'pen' || settingsTool === 'shapes';
     const size = isPen ? penSize : eraserSize;
     const d = Math.max(size, 10);
     preview.style.width = d + 'px';
@@ -1703,6 +3303,7 @@
       preview.style.boxShadow = '0 0 0 1.5px rgba(255,255,255,0.9)';
     }
     positionPreview();
+    syncPreviewHorizontal();
     preview.classList.add('visible');
 
     clearTimeout(previewHideTimer);
@@ -1716,23 +3317,82 @@
     preview.classList.remove('visible');
   }
 
-  function switchDockMode(toSettings) {
+  function getToolDesiredCenterX(forTool) {
+    const vw = window.innerWidth;
+    const btn = TOOL_BUTTONS[forTool];
+    if (!btn) return vw / 2;
+    const btnRect = btn.getBoundingClientRect();
+    if (btnRect.width > 0 && !settingsOpen) {
+      return btnRect.left + btnRect.width / 2;
+    }
+    const dockRect = dock.getBoundingClientRect();
+    if (btnRect.width > 0 && dockRect.width > 0) {
+      const relCenter = (btnRect.left - dockRect.left) + btnRect.width / 2;
+      const centeredDockLeft = vw / 2 - dockRect.width / 2;
+      return centeredDockLeft + relCenter;
+    }
+    return vw / 2;
+  }
+
+  function computeSettingsLeft(forTool, targetWidth) {
+    const vw = window.innerWidth;
+    const margin = vw <= 480 ? 10 : (vw >= 2200 ? 22 : 14);
+    const desiredCenter = getToolDesiredCenterX(forTool);
+    const minCenter = margin + targetWidth / 2;
+    const maxCenter = vw - margin - targetWidth / 2;
+    const clampedCenter = minCenter <= maxCenter
+      ? Math.max(minCenter, Math.min(maxCenter, desiredCenter))
+      : vw / 2;
+
+    return clampedCenter - targetWidth / 2;
+  }
+
+  function switchDockMode(toSettings, forTool = settingsTool) {
+    if (dockAnim) {
+      try { dockAnim.cancel(); } catch (err) {}
+      dockAnim = null;
+    }
+
     const firstRect = dock.getBoundingClientRect();
     const r1 = getComputedStyle(dock).borderRadius;
+    const startLeft = firstRect.left;
 
+    dock.classList.add('animating');
     dock.classList.toggle('settings-mode', toSettings);
     fabDock.classList.toggle('hidden', toSettings);
+    slidesDock.classList.toggle('hidden', toSettings);
     settingsOpen = toSettings;
     overlay.classList.toggle('visible', toSettings);
 
     if (!toSettings) hidePreview();
 
+    dock.style.left = '0px';
+    dock.style.setProperty('--dock-x', '0px');
+    dock.style.setProperty('--dock-scale', '1');
+    const measuredRect = dock.getBoundingClientRect();
+
+    let endLeft;
+    if (toSettings) {
+      endLeft = computeSettingsLeft(forTool, measuredRect.width);
+    } else {
+      endLeft = window.innerWidth / 2 - measuredRect.width / 2;
+    }
+
+    dock.style.left = Math.round(endLeft) + 'px';
+    dock.style.setProperty('--dock-x', '0px');
+    dock.style.setProperty('--dock-scale', '1');
+
     const lastRect = dock.getBoundingClientRect();
     dockFinalTop = lastRect.top;
     const r2 = getComputedStyle(dock).borderRadius;
 
-    const from = {};
-    const to = {};
+    const dx = startLeft - endLeft;
+    const from = {
+      transform: `translate3d(${dx.toFixed(1)}px, var(--dock-y, 0px), 0px) scale(0.97)`
+    };
+    const to = {
+      transform: 'translate3d(0px, var(--dock-y, 0px), 0px) scale(1)'
+    };
 
     if (Math.abs(firstRect.width - lastRect.width) > 0.5) {
       from.width = firstRect.width + 'px';
@@ -1746,24 +3406,24 @@
       from.borderRadius = r1;
       to.borderRadius = r2;
     }
-    from.transform = 'translateX(-50%) scale(0.97)';
-    to.transform = 'translateX(-50%) scale(1)';
 
-    dock.animate([from, to], {
+    dockAnim = dock.animate([from, to], {
       duration: 340,
       easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
-    }).onfinish = () => {
-      if (settingsOpen && settingsTool) positionPreview(dockFinalTop);
+    });
+
+    dockAnim.onfinish = () => {
+      dockAnim = null;
+      dock.classList.remove('animating');
+      if (settingsOpen && settingsTool) {
+        positionPreview(dockFinalTop);
+        syncPreviewHorizontal();
+      }
     };
   }
 
-  /* ---------- Ползунок ---------- */
   function updateSliderFill() {
-    const min = +sizeSlider.min;
-    const max = +sizeSlider.max;
-    const v = +sizeSlider.value;
-    const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
-    sizeSlider.style.setProperty('--fill', pct + '%');
+    updateSliderVisual(sizeSlider);
   }
 
   function syncSizeUI() {
@@ -1773,14 +3433,37 @@
     updateSliderFill();
   }
 
+  function selectShapeType(type) {
+    shapeType = ['square', 'circle', 'arrow'].includes(type) ? type : 'square';
+    shapeSelected = true;
+    shapeChoiceBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.shape === shapeType);
+    });
+    updateShapePromptText();
+    syncDrawerUI();
+    closeSettings();
+    setTool('shapes');
+    setShapePlacing(true);
+  }
+
+  shapeChoiceBtns.forEach(btn => {
+    btn.addEventListener('click', () => selectShapeType(btn.dataset.shape));
+  });
+
   function openSettings(forTool) {
     settingsTool = forTool;
     dock.classList.toggle('pen-settings', forTool === 'pen');
+    dock.classList.toggle('shapes-settings', forTool === 'shapes');
+    if (forTool === 'shapes') {
+      shapeChoiceBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.shape === shapeType);
+      });
+    }
     syncSizeUI();
 
-    switchDockMode(true);
+    switchDockMode(true, forTool);
     const activeSw = document.querySelector('.color-swatch.active');
-    if (activeSw && forTool === 'pen') {
+    if (activeSw && (forTool === 'pen' || forTool === 'shapes')) {
       activeSw.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
     showPreview();
@@ -1793,12 +3476,22 @@
     hidePreview();
     dismissPop(false);
     dock.classList.remove('pen-settings');
-    switchDockMode(false);
+    dock.classList.remove('shapes-settings');
+    switchDockMode(false, null);
   }
+
+  boardSettingsBtn.addEventListener('click', () => {
+    if (boardSettingsDrawerOpen) {
+      closeBoardSettingsDrawer();
+    } else {
+      openBoardSettingsDrawer();
+    }
+  });
 
   function applySizeValue(v) {
     if (settingsTool === 'eraser') eraserSize = v;
     else penSize = v;
+    syncDrawerUI();
   }
 
   sizeSlider.addEventListener('input', () => {
@@ -1842,7 +3535,6 @@
     requestAnimationFrame(() => sizeValue.select());
   });
 
-  /* ---------- Палитра ---------- */
   const swatches = Array.from(document.querySelectorAll('.color-swatch'));
 
   function setActiveSwatch(el) {
@@ -1858,6 +3550,7 @@
     }
     setActiveSwatch(sw);
     penColor = sw.dataset.color;
+    syncDrawerUI();
     if (settingsOpen) showPreview();
   }
 
@@ -1878,7 +3571,6 @@
     return Math.max(0, Math.min(max, v));
   };
 
-  /* Плавный скролл колесом */
   let wheelTarget = null;
   let wheelRAF = 0;
 
@@ -1914,7 +3606,6 @@
     if (!wheelRAF) wheelRAF = requestAnimationFrame(wheelStep);
   }, { passive: false });
 
-  /* Инерция после перетаскивания мышью/пером */
   let inertiaRAF = 0;
   let inertiaV = 0;
   let inertiaLast = 0;
@@ -2030,7 +3721,6 @@
     }
   }, true);
 
-  /* ---------- Свой пикер цвета ---------- */
   let popOpen = false;
   let popH = 0, popS = 0, popV = 0;
   let popPointer = null;
@@ -2084,6 +3774,7 @@
     const hex = hsvToHex(popH, popS, popV);
     customBtn.style.background = hex;
     penColor = hex;
+    syncDrawerUI();
     if (settingsOpen) showPreview();
   }
 
@@ -2120,6 +3811,7 @@
       cpPreview.style.background = popPrevColor;
       cpHex.value = popPrevColor.toUpperCase();
     }
+    syncDrawerUI();
     if (settingsOpen) showPreview();
 
     colorModal.classList.remove('open');
@@ -2164,7 +3856,6 @@
   bindCP(cpArea, (x, y) => { popS = x; popV = 1 - y; renderPop(); applyPop(); });
   bindCP(cpHue, (x) => { popH = x * 360; renderPop(); applyPop(); });
 
-  /* ---------- HEX-поле ---------- */
   function expandHex(raw) {
     if (raw.length === 6) return '#' + raw;
     if (raw.length === 3) return '#' + raw[0]+raw[0]+raw[1]+raw[1]+raw[2]+raw[2];
@@ -2179,10 +3870,10 @@
     popS = hsv.s;
     popV = hsv.v;
     renderPop();
-    // Точный пользовательский hex — чтобы избежать дрейфа округления
     cpPreview.style.background = hex;
     customBtn.style.background = hex;
     penColor = hex;
+    syncDrawerUI();
     if (settingsOpen) showPreview();
   }
 
@@ -2215,7 +3906,6 @@
     }
   });
 
-  /* ---------- Подтверждение очистки ---------- */
   let confirmOpen = false;
   let confirmTimer = 0;
   let confirmAction = null;
@@ -2260,7 +3950,6 @@
     else if (action === 'clear') clearBoard();
   });
 
-  /* ---------- Полный экран ---------- */
   const FS_ENTER_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
     'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ' +
@@ -2301,9 +3990,6 @@
 
   document.addEventListener('fullscreenchange', updateFsIcon);
 
-  /* ---------- Слайды ---------- */
-  // Каждый слайд — отдельная страница доски со своими штрихами и историей.
-
   function persistActiveSlide() {
     const slide = slides[activeSlideIndex];
     if (!slide) return;
@@ -2320,6 +4006,7 @@
 
   function updateSlidesCount() {
     slidesCount.textContent = String(slides.length);
+    slidesDelete.disabled = slides.length <= 1;
   }
 
   function resetSlideInteraction() {
@@ -2327,6 +4014,10 @@
     drawing = false;
     activePointerId = null;
     current = null;
+    selectedStrokes.clear();
+    selDrag = null;
+    setShapePlacing(false);
+    syncSelectionBar();
     clearRing();
   }
 
@@ -2344,319 +4035,767 @@
     updateSlidesCount();
   }
 
-  function addSlide() {
+  function addSlide(makeActive = false) {
     persistActiveSlide();
     const slide = { strokes: [], undoStack: [], redoStack: [] };
     slides.push(slide);
-    activeSlideIndex = slides.length - 1;
-    strokes = slide.strokes;
-    undoStack = slide.undoStack;
-    redoStack = slide.redoStack;
-    resetSlideInteraction();
-    redrawAll();
-    updateHistoryButtons();
+
+    if (makeActive) {
+      activeSlideIndex = slides.length - 1;
+      strokes = slide.strokes;
+      undoStack = slide.undoStack;
+      redoStack = slide.redoStack;
+      resetSlideInteraction();
+      redrawAll();
+      updateHistoryButtons();
+    }
+
     updateSlidesCount();
+    return slide;
   }
 
-  function computeSlideSceneTransform() {
+  let slideDeleting = false;
+
+  function deleteSlide(index) {
+    if (slideDeleting) return;
+    if (slides.length <= 1) return;
+    if (index < 0 || index >= slides.length) return;
+
+    persistActiveSlide();
+    slideDeleting = true;
+    slidesAddFab.disabled = true;
+    slidesDelete.disabled = true;
+    slidesCarousel.classList.add('busy');
+
+    const card = carouselCards.find(c => c.index === index);
+    if (card) animateCardAppear(card, 0, 0, 220);
+
+    const delay = card ? 230 : 0;
+    setTimeout(() => {
+      if (card && card.el.parentNode) card.el.remove();
+
+      slides.splice(index, 1);
+
+      let newIndex = activeSlideIndex;
+      if (index < activeSlideIndex) newIndex -= 1;
+      else if (index === activeSlideIndex) newIndex = Math.min(index, slides.length - 1);
+      newIndex = Math.max(0, Math.min(slides.length - 1, newIndex));
+
+      activeSlideIndex = newIndex;
+      const slide = slides[newIndex];
+      strokes = slide.strokes;
+      undoStack = slide.undoStack;
+      redoStack = slide.redoStack;
+      resetSlideInteraction();
+      redrawAll();
+      updateHistoryButtons();
+
+      carouselCards = carouselCards.filter(c => c !== card);
+      carouselCards.forEach((c, i) => {
+        c.index = i;
+        c.appear = 1;
+        c.el.dataset.index = String(i);
+        const num = c.el.querySelector('.slide-card-num');
+        if (num) num.textContent = String(i + 1);
+        c.el.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      });
+      clearCardAppears();
+
+      const oldStates = carouselCards.map(c => ({
+        el: c.el,
+        transform: c.el.style.transform,
+        opacity: c.el.style.opacity
+      }));
+
+      carouselPos = newIndex;
+      updateCarousel();
+
+      oldStates.forEach(({ el, transform, opacity }) => {
+        if (el.style.transform !== transform || el.style.opacity !== opacity) {
+          runLayoutAnim(el, transform, opacity);
+        }
+      });
+
+      slidesCarousel.classList.remove('busy');
+      slidesAddFab.disabled = false;
+      slideDeleting = false;
+      updateSlidesCount();
+    }, delay);
+  }
+
+  let slideCardW = 700;
+  let slideCardH = 420;
+
+  function updateSlideCardMetrics() {
     const vw = Math.max(1, window.innerWidth);
     const vh = Math.max(1, window.innerHeight);
-    const stripH = slidesStripWrap.offsetHeight || 150;
-    const topMargin = vw < 640 ? 58 : 76;
-    const sidePad = vw < 700 ? 18 : 80;
-    const bottomGap = 16;
-    const availH = Math.max(100, vh - stripH - topMargin - bottomGap);
-    const availW = Math.max(100, vw - sidePad * 2);
-    const scale = Math.min(0.94, availW / vw, availH / vh);
-    const shiftY = topMargin + availH / 2 - vh / 2;
-    scene.style.setProperty('--scene-scale', scale.toFixed(4));
-    scene.style.setProperty('--scene-shift-y', shiftY.toFixed(1) + 'px');
+    const topSpace = vw < 640 ? 70 : 92;
+    const bottomSpace = vw < 640 ? 86 : 108;
+    const availH = Math.max(160, vh - topSpace - bottomSpace);
+    const availW = Math.max(160, vw - (vw < 700 ? 36 : 140));
+    const aspect = vw / vh;
+
+    let w = Math.min(availW, availH * aspect, vw * 0.74, 1040);
+    let h = w / aspect;
+    if (h > availH) {
+      h = availH;
+      w = h * aspect;
+    }
+
+    slideCardW = Math.max(120, Math.round(w));
+    slideCardH = Math.max(90, Math.round(h));
+    slidesCarousel.style.setProperty('--slide-card-w', slideCardW + 'px');
+    slidesCarousel.style.setProperty('--slide-card-h', slideCardH + 'px');
+    const gridSize = Math.max(6, gridStep * (slideCardW / vw));
+    slidesCarousel.style.setProperty('--slide-grid', gridSize.toFixed(2) + 'px');
   }
 
-  function renderSlideThumb(canvasEl, slide) {
+  function renderSlidePreview(canvasEl, slide, cardW = slideCardW) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const compact = window.innerWidth < 480;
-    const maxW = compact ? 118 : 154;
-    const maxH = compact ? 74 : 94;
     const vw = Math.max(1, window.innerWidth);
     const vh = Math.max(1, window.innerHeight);
-    const fit = Math.min(maxW / vw, maxH / vh);
-    const cssW = Math.max(1, Math.round(vw * fit));
-    const cssH = Math.max(1, Math.round(vh * fit));
+    const aspect = vw / vh;
+    const targetW = Math.min(1100, Math.max(360, Math.round(cardW * Math.min(dpr, 1.5))));
+    const targetH = Math.max(1, Math.round(targetW / aspect));
 
-    canvasEl.width = Math.max(1, Math.round(cssW * dpr));
-    canvasEl.height = Math.max(1, Math.round(cssH * dpr));
-    canvasEl.style.width = cssW + 'px';
-    canvasEl.style.height = cssH + 'px';
+    canvasEl.width = targetW;
+    canvasEl.height = targetH;
 
     const c = canvasEl.getContext('2d');
-    c.setTransform((cssW * dpr) / vw, 0, 0, (cssH * dpr) / vh, 0, 0);
+    c.setTransform(targetW / vw, 0, 0, targetH / vh, 0, 0);
     for (const s of slide.strokes) {
-      applyStrokeStyle(s, c);
-      buildPath(c, s);
-      if (s.points.length === 1) c.fill();
-      else c.stroke();
-      c.globalCompositeOperation = 'source-over';
-      c.globalAlpha = 1;
+      renderStroke(s, c);
     }
   }
 
-  function renderSlideStrip() {
-    persistActiveSlide();
-    slidesStrip.textContent = '';
+  let carouselCards = [];
+  let carouselPos = 0;
+  let carouselRAF = 0;
 
-    slides.forEach((slide, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'slide-thumb' + (i === activeSlideIndex ? ' active' : '');
-      btn.dataset.index = String(i);
-      btn.setAttribute('aria-label', 'Слайд ' + (i + 1));
+  let cardAppearJobs = new Map();
+  let cardAppearRAF = 0;
+  const layoutAnims = new Set();
 
-      const cv = document.createElement('canvas');
-      renderSlideThumb(cv, slide);
-      btn.appendChild(cv);
+  function clearCardAppears() {
+    cardAppearJobs.clear();
+    if (cardAppearRAF) {
+      cancelAnimationFrame(cardAppearRAF);
+      cardAppearRAF = 0;
+    }
+  }
 
-      const num = document.createElement('span');
-      num.className = 'slide-index';
-      num.textContent = String(i + 1);
-      btn.appendChild(num);
+  function stepCardAppears(now) {
+    cardAppearRAF = 0;
+    let pending = false;
 
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (suppressSlideClick) return;
-        if (i !== activeSlideIndex) activateSlide(i);
-        closeSlidesOverview();
-      });
-
-      slidesStrip.appendChild(btn);
+    cardAppearJobs.forEach((job, card) => {
+      if (now < job.start) { pending = true; return; }
+      const t = Math.min(1, (now - job.start) / job.dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      card.appear = job.from + (job.to - job.from) * eased;
+      if (t >= 1) {
+        card.appear = job.to;
+        cardAppearJobs.delete(card);
+      } else {
+        pending = true;
+      }
     });
 
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'slide-add';
-    addBtn.title = 'Новый слайд';
-    addBtn.setAttribute('aria-label', 'Новый слайд');
-    addBtn.textContent = '+';
-    addBtn.addEventListener('click', (e) => {
+    updateCarousel();
+    if (pending) cardAppearRAF = requestAnimationFrame(stepCardAppears);
+  }
+
+  function animateCardAppear(card, to, delay = 0, duration = 380) {
+    if (!card) return;
+    cardAppearJobs.delete(card);
+    cardAppearJobs.set(card, {
+      start: performance.now() + delay,
+      dur: duration,
+      from: card.appear == null ? 1 : card.appear,
+      to
+    });
+    if (!cardAppearRAF) cardAppearRAF = requestAnimationFrame(stepCardAppears);
+  }
+
+  function cancelLayoutAnims() {
+    layoutAnims.forEach(anim => {
+      try { anim.cancel(); } catch (err) {}
+    });
+    layoutAnims.clear();
+  }
+
+  function runLayoutAnim(el, fromTransform, fromOpacity) {
+    const anim = el.animate(
+      [
+        { transform: fromTransform || 'none', opacity: fromOpacity === '' ? 1 : fromOpacity },
+        { transform: el.style.transform, opacity: el.style.opacity }
+      ],
+      { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+    layoutAnims.add(anim);
+    const done = () => layoutAnims.delete(anim);
+    anim.finished.then(done, done);
+  }
+
+  function updateCarousel() {
+    const maxIndex = slides.length - 1;
+    const activeIndex = Math.max(0, Math.min(maxIndex, Math.round(carouselPos)));
+
+    carouselCards.forEach((card) => {
+      const { el, index } = card;
+      const ap = card.appear == null ? 1 : card.appear;
+      const offset = index - carouselPos;
+      const abs = Math.abs(offset);
+      const visible = abs <= 3.25;
+      const x = offset * slideCardW * 0.6;
+      const y = (1 - ap) * 22;
+      const z = -Math.min(abs, 3) * slideCardW * 0.32;
+      const rotate = -offset * 34;
+      const scale = Math.max(0.62, 1 - abs * 0.11) * (0.72 + 0.28 * ap);
+      const opacity = visible ? Math.max(0.16, 1 - abs * 0.24) * ap : 0;
+
+      el.style.transform =
+        'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, ' + z.toFixed(1) + 'px) ' +
+        'rotateY(' + rotate.toFixed(2) + 'deg) scale(' + scale.toFixed(3) + ')';
+      el.style.opacity = opacity.toFixed(3);
+      el.style.zIndex = String(100 - Math.round(abs * 10));
+      el.style.pointerEvents = (visible && ap > 0.35) ? 'auto' : 'none';
+      el.classList.toggle('is-active', index === activeIndex && abs < 0.5);
+    });
+  }
+
+  function createSlideCard(slide) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'slide-card';
+
+    const cv = document.createElement('canvas');
+    renderSlidePreview(cv, slide);
+    btn.appendChild(cv);
+
+    const num = document.createElement('span');
+    num.className = 'slide-card-num';
+    btn.appendChild(num);
+
+    btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (suppressSlideClick) return;
-      addSlide();
+      if (suppressCardClick || slideDeleting) return;
+      const idx = slides.indexOf(slide);
+      if (idx < 0) return;
+      activateSlide(idx);
       closeSlidesOverview();
     });
-    slidesStrip.appendChild(addBtn);
+
+    return btn;
+  }
+
+  function appendSlideCard(slide) {
+    const el = createSlideCard(slide);
+    slidesStage.appendChild(el);
+    const card = { el, index: slides.length - 1, slide, appear: 0 };
+    carouselCards.push(card);
+    el.dataset.index = String(card.index);
+    el.setAttribute('aria-label', 'Слайд ' + (card.index + 1));
+    const num = el.querySelector('.slide-card-num');
+    if (num) num.textContent = String(card.index + 1);
+    updateCarousel();
+    animateCardAppear(card, 1, 0, 420);
+  }
+
+  function renderSlideCards(animateIn = false) {
+    persistActiveSlide();
+    cancelLayoutAnims();
+    clearCardAppears();
+    slidesStage.textContent = '';
+    carouselCards = [];
+    updateSlideCardMetrics();
+
+    slides.forEach((slide, i) => {
+      const el = createSlideCard(slide);
+      el.dataset.index = String(i);
+      el.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      const num = el.querySelector('.slide-card-num');
+      if (num) num.textContent = String(i + 1);
+      slidesStage.appendChild(el);
+      carouselCards.push({ el, index: i, slide, appear: animateIn ? 0 : 1 });
+    });
+
+    updateCarousel();
+
+    if (animateIn) {
+      carouselCards.forEach((card, i) => {
+        const dist = Math.min(4, Math.abs(i - activeSlideIndex));
+        animateCardAppear(card, 1, dist * 34, 400);
+      });
+    }
 
     updateSlidesCount();
-    requestAnimationFrame(updateSlideStripLayout);
   }
 
-  function updateSlideStripLayout() {
-    slidesStrip.classList.toggle(
-      'is-centered',
-      slidesStrip.scrollWidth <= slidesStrip.clientWidth + 1
-    );
+  const clampCarousel = (v) => Math.max(0, Math.min(slides.length - 1, v));
+
+  function stopCarouselAnimation() {
+    if (carouselRAF) {
+      cancelAnimationFrame(carouselRAF);
+      carouselRAF = 0;
+    }
   }
 
-  function scrollActiveSlideIntoView(smooth) {
-    const active = slidesStrip.querySelector('.slide-thumb.active');
-    if (!active) return;
-    const ar = active.getBoundingClientRect();
-    const sr = slidesStrip.getBoundingClientRect();
-    const delta = (ar.left + ar.width / 2) - (sr.left + sr.width / 2);
-    if (Math.abs(delta) < 1) return;
-    slidesStrip.scrollTo({
-      left: slidesStrip.scrollLeft + delta,
-      behavior: smooth ? 'smooth' : 'auto'
-    });
+  function commitCarousel() {
+    const idx = clampCarousel(Math.round(carouselPos));
+    if (idx !== activeSlideIndex) activateSlide(idx);
+  }
+
+  function animateCarouselTo(target, duration = 440) {
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    target = clampCarousel(target);
+    const start = carouselPos;
+    const delta = target - start;
+
+    if (Math.abs(delta) < 0.0005) {
+      carouselPos = target;
+      updateCarousel();
+      commitCarousel();
+      return;
+    }
+
+    const t0 = performance.now();
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / duration);
+      carouselPos = start + delta * ease(t);
+      updateCarousel();
+
+      if (t < 1) {
+        carouselRAF = requestAnimationFrame(frame);
+      } else {
+        carouselRAF = 0;
+        carouselPos = target;
+        updateCarousel();
+        commitCarousel();
+      }
+    };
+
+    carouselRAF = requestAnimationFrame(frame);
   }
 
   function openSlidesOverview() {
     if (slidesOpen) return;
     finalizeIfDrawing();
+    setShapePlacing(false);
+    if (boardSettingsDrawerOpen) closeBoardSettingsDrawer();
     if (settingsOpen) closeSettings();
     if (popOpen) dismissPop(false);
     if (confirmOpen) closeConfirm();
 
     persistActiveSlide();
     slidesOpen = true;
+    syncSelectionBar();
     clearTimeout(slidesExitTimer);
     document.body.classList.remove('slides-exiting');
 
-    renderSlideStrip();
-    computeSlideSceneTransform();
+    carouselPos = activeSlideIndex;
+    renderSlideCards(true);
     document.body.classList.add('slides-mode');
     slidesUi.setAttribute('aria-hidden', 'false');
-
-    requestAnimationFrame(() => {
-      computeSlideSceneTransform();
-      updateSlideStripLayout();
-      scrollActiveSlideIntoView(false);
-    });
   }
 
   function closeSlidesOverview() {
-    if (!slidesOpen) return;
+    if (!slidesOpen || slideDeleting) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
     slidesOpen = false;
     document.body.classList.remove('slides-mode');
     document.body.classList.add('slides-exiting');
     slidesUi.setAttribute('aria-hidden', 'true');
+
+    carouselCards.forEach((card, i) => {
+      const dist = Math.min(4, Math.abs(i - activeSlideIndex));
+      animateCardAppear(card, 0, dist * 26, 260);
+    });
 
     clearTimeout(slidesExitTimer);
     slidesExitTimer = setTimeout(() => {
       document.body.classList.remove('slides-exiting');
     }, 480);
 
-    requestAnimationFrame(redrawAll);
+    requestAnimationFrame(() => {
+      drawGrid();
+      redrawAll();
+      syncSelectionBar();
+    });
   }
 
-  /* Плавная прокрутка ленты слайдов: перетаскивание, инерция, колесо */
-  let suppressSlideClick = false;
-  let slideDrag = null;
-  let slideInertiaRAF = 0;
-  let slideInertiaV = 0;
-  let slideInertiaLast = 0;
-  let slideWheelTarget = null;
-  let slideWheelRAF = 0;
+  /* ---------- Быстрый 3D-свайп слайдов прямо у иконки «Слайды» (без отдаления сцены) ---------- */
+  let quickSwipeDrag = null;
+  let quickSwipeRAF = 0;
+  let quickSlidePos = 0;
+  let quickHideTimer = 0;
+  let suppressSlidesClick = false;
+  let quickCards = [];
+  let quickW = 720;
+  let quickH = 420;
 
-  const clampSlideScroll = (v) => {
-    const max = slidesStrip.scrollWidth - slidesStrip.clientWidth;
-    return Math.max(0, Math.min(max, v));
-  };
-
-  function stopSlideInertia() {
-    if (slideInertiaRAF) { cancelAnimationFrame(slideInertiaRAF); slideInertiaRAF = 0; }
-    slideInertiaV = 0;
+  function updateQuickSlideMetrics() {
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    const availW = Math.max(180, vw - (vw < 640 ? 48 : 160));
+    const availH = Math.max(130, vh - 140);
+    const aspect = vw / vh;
+    let w = Math.min(availW, availH * aspect, vw * 0.7, 960);
+    let h = w / aspect;
+    if (h > availH) {
+      h = availH;
+      w = h * aspect;
+    }
+    quickW = Math.max(140, Math.round(w));
+    quickH = Math.max(100, Math.round(h));
+    quickSlide3d.style.setProperty('--qs-w', quickW + 'px');
+    quickSlide3d.style.setProperty('--qs-h', quickH + 'px');
+    const gridSize = Math.max(6, gridStep * (quickW / vw));
+    quickSlide3d.style.setProperty('--qs-grid', gridSize.toFixed(2) + 'px');
   }
 
-  function startSlideInertia(v0) {
-    stopSlideInertia();
-    if (slidesStrip.scrollWidth - slidesStrip.clientWidth <= 0) return;
-    v0 = Math.max(-3.2, Math.min(3.2, v0));
-    if (Math.abs(v0) < 0.015) return;
-    slideInertiaV = v0;
-    slideInertiaLast = 0;
+  function buildQuickSlideCards() {
+    persistActiveSlide();
+    updateQuickSlideMetrics();
+    quickSlideStage.textContent = '';
+    quickCards = slides.map((slide, idx) => {
+      const card = document.createElement('div');
+      card.className = 'quick-slide-card';
+      const cv = document.createElement('canvas');
+      renderSlidePreview(cv, slide, quickW);
+      card.appendChild(cv);
 
-    const step = (t) => {
-      if (!slideInertiaLast) slideInertiaLast = t;
-      let dt = t - slideInertiaLast;
-      slideInertiaLast = t;
-      if (dt > 48) dt = 48;
+      const num = document.createElement('span');
+      num.className = 'quick-slide-num';
+      num.textContent = String(idx + 1);
+      card.appendChild(num);
 
-      const max = slidesStrip.scrollWidth - slidesStrip.clientWidth;
-      let sl = slidesStrip.scrollLeft + slideInertiaV * dt;
-      if (sl <= 0) { sl = 0; slideInertiaV = 0; }
-      else if (sl >= max) { sl = max; slideInertiaV = 0; }
-      slidesStrip.scrollLeft = sl;
-
-      slideInertiaV *= Math.exp(-dt / 210);
-      if (Math.abs(slideInertiaV) < 0.008) { slideInertiaRAF = 0; return; }
-      slideInertiaRAF = requestAnimationFrame(step);
-    };
-
-    slideInertiaRAF = requestAnimationFrame(step);
+      quickSlideStage.appendChild(card);
+      return { el: card, index: idx };
+    });
   }
 
-  function stopSlideWheel() {
-    if (slideWheelRAF) { cancelAnimationFrame(slideWheelRAF); slideWheelRAF = 0; }
-    slideWheelTarget = null;
+  function renderQuick3D(pos) {
+    quickCards.forEach(({ el, index }) => {
+      const offset = index - pos;
+      const abs = Math.abs(offset);
+      const visible = abs <= 2.6;
+      const x = offset * quickW * 0.58;
+      const z = -Math.min(abs, 2.5) * quickW * 0.32;
+      const rotate = -offset * 34;
+      const scale = Math.max(0.64, 1 - abs * 0.11);
+      const opacity = visible ? Math.max(0.14, 1 - abs * 0.28) : 0;
+
+      el.style.transform =
+        'translate3d(' + x.toFixed(1) + 'px, 0px, ' + z.toFixed(1) + 'px) ' +
+        'rotateY(' + rotate.toFixed(2) + 'deg) scale(' + scale.toFixed(3) + ')';
+      el.style.opacity = opacity.toFixed(3);
+      el.style.zIndex = String(100 - Math.round(abs * 10));
+    });
   }
 
-  function slideWheelStep() {
-    slideWheelRAF = 0;
-    if (slideWheelTarget === null) return;
-    const cur = slidesStrip.scrollLeft;
-    const d = slideWheelTarget - cur;
-    if (Math.abs(d) < 0.4) {
-      slidesStrip.scrollLeft = slideWheelTarget;
-      slideWheelTarget = null;
+  function showQuick3D(pos) {
+    clearTimeout(quickHideTimer);
+    if (!quickCards.length) buildQuickSlideCards();
+    quickSlidePos = pos;
+    renderQuick3D(quickSlidePos);
+    quickSlide3d.classList.add('active');
+    quickSlide3d.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideQuick3D(delay = 220) {
+    clearTimeout(quickHideTimer);
+    quickHideTimer = setTimeout(() => {
+      if (quickSwipeDrag) return;
+      quickSlide3d.classList.remove('active');
+      quickSlide3d.setAttribute('aria-hidden', 'true');
+      quickCards = [];
+      quickSlideStage.textContent = '';
+    }, delay);
+  }
+
+  function animateQuick3DTo(target, onDone) {
+    if (quickSwipeRAF) {
+      cancelAnimationFrame(quickSwipeRAF);
+      quickSwipeRAF = 0;
+    }
+    target = clampCarousel(target);
+    const start = quickSlidePos;
+    const delta = target - start;
+    if (Math.abs(delta) < 0.001) {
+      quickSlidePos = target;
+      renderQuick3D(quickSlidePos);
+      if (onDone) onDone();
       return;
     }
-    slidesStrip.scrollLeft = cur + d * 0.26;
-    slideWheelRAF = requestAnimationFrame(slideWheelStep);
+    const t0 = performance.now();
+    const dur = 360;
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      quickSlidePos = start + delta * ease(t);
+      renderQuick3D(quickSlidePos);
+      if (t < 1) {
+        quickSwipeRAF = requestAnimationFrame(step);
+      } else {
+        quickSwipeRAF = 0;
+        quickSlidePos = target;
+        renderQuick3D(quickSlidePos);
+        if (onDone) onDone();
+      }
+    };
+    quickSwipeRAF = requestAnimationFrame(step);
   }
 
-  slidesStrip.addEventListener('pointerdown', (e) => {
-    stopSlideInertia();
-    stopSlideWheel();
-    if (e.pointerType === 'touch') return;
-    slideDrag = {
+  slidesBtn.addEventListener('pointerdown', (e) => {
+    if (slidesOpen) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (quickSwipeRAF) {
+      cancelAnimationFrame(quickSwipeRAF);
+      quickSwipeRAF = 0;
+    }
+    quickSwipeDrag = {
       id: e.pointerId,
-      x: e.clientX,
-      left: slidesStrip.scrollLeft,
-      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      startIdx: activeSlideIndex,
+      moved: false
+    };
+    try { slidesBtn.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  slidesBtn.addEventListener('pointermove', (e) => {
+    if (!quickSwipeDrag || e.pointerId !== quickSwipeDrag.id) return;
+    const dx = e.clientX - quickSwipeDrag.startX;
+    const dy = e.clientY - quickSwipeDrag.startY;
+    if (!quickSwipeDrag.moved && Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy) * 0.8) {
+      quickSwipeDrag.moved = true;
+      slidesBtn.classList.add('swiping');
+      buildQuickSlideCards();
+      showQuick3D(quickSwipeDrag.startIdx);
+    }
+    if (quickSwipeDrag.moved) {
+      e.preventDefault();
+      const span = Math.max(120, Math.min(window.innerWidth * 0.45, 360));
+      const maxIdx = slides.length - 1;
+      let pos = quickSwipeDrag.startIdx - dx / span;
+      if (pos < 0) pos *= 0.3;
+      else if (pos > maxIdx) pos = maxIdx + (pos - maxIdx) * 0.3;
+      showQuick3D(pos);
+    }
+  });
+
+  function endQuickSwipe(e) {
+    if (!quickSwipeDrag || e.pointerId !== quickSwipeDrag.id) return;
+    const drag = quickSwipeDrag;
+    quickSwipeDrag = null;
+    slidesBtn.classList.remove('swiping');
+    try { slidesBtn.releasePointerCapture(e.pointerId); } catch (err) {}
+
+    if (!drag.moved) return;
+
+    suppressSlidesClick = true;
+    setTimeout(() => { suppressSlidesClick = false; }, 260);
+
+    const dx = (e.clientX !== undefined ? e.clientX : drag.startX) - drag.startX;
+    let target = Math.round(quickSlidePos);
+    if (Math.abs(dx) > 22) {
+      target = clampCarousel(drag.startIdx + (dx < 0 ? 1 : -1));
+    } else {
+      target = clampCarousel(target);
+    }
+
+    animateQuick3DTo(target, () => {
+      if (target !== activeSlideIndex) {
+        activateSlide(target);
+      }
+      hideQuick3D(180);
+    });
+  }
+
+  slidesBtn.addEventListener('pointerup', endQuickSwipe);
+  slidesBtn.addEventListener('pointercancel', endQuickSwipe);
+
+  let suppressCardClick = false;
+  let carouselDrag = null;
+  let wheelAccum = 0;
+  let wheelTimer = 0;
+
+  function getCarouselStep() {
+    return Math.max(90, Math.min(slideCardW * 0.58, window.innerWidth * 0.4, 440));
+  }
+
+  slidesCarousel.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (slideDeleting) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    carouselDrag = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startPos: carouselPos,
       lastX: e.clientX,
       lastT: performance.now(),
-      v: 0
+      vx: 0,
+      moved: false
     };
   });
 
-  slidesStrip.addEventListener('pointermove', (e) => {
-    if (!slideDrag || e.pointerId !== slideDrag.id) return;
-    const dx = e.clientX - slideDrag.x;
-    if (!slideDrag.moved && Math.abs(dx) > 6) {
-      slideDrag.moved = true;
-      slidesStrip.classList.add('dragging');
-      try { slidesStrip.setPointerCapture(e.pointerId); } catch (err) {}
+  slidesCarousel.addEventListener('pointermove', (e) => {
+    if (!carouselDrag || e.pointerId !== carouselDrag.id) return;
+    const dx = e.clientX - carouselDrag.startX;
+
+    if (!carouselDrag.moved && Math.abs(dx) > 6) {
+      carouselDrag.moved = true;
+      slidesCarousel.classList.add('dragging');
+      try { slidesCarousel.setPointerCapture(e.pointerId); } catch (err) {}
     }
-    if (!slideDrag.moved) return;
+    if (!carouselDrag.moved) return;
+
     e.preventDefault();
-    slidesStrip.scrollLeft = clampSlideScroll(slideDrag.left - dx);
+    const step = getCarouselStep();
+    const max = slides.length - 1;
+    let pos = carouselDrag.startPos - dx / step;
+    if (pos < 0) pos *= 0.32;
+    else if (pos > max) pos = max + (pos - max) * 0.32;
+    carouselPos = pos;
+    updateCarousel();
 
     const now = performance.now();
-    const dt = now - slideDrag.lastT;
+    const dt = now - carouselDrag.lastT;
     if (dt > 0) {
-      const v = -(e.clientX - slideDrag.lastX) / dt;
-      slideDrag.v = 0.8 * slideDrag.v + 0.2 * v;
+      const vx = -(e.clientX - carouselDrag.lastX) / dt;
+      carouselDrag.vx = 0.8 * carouselDrag.vx + 0.2 * vx;
     }
-    slideDrag.lastX = e.clientX;
-    slideDrag.lastT = now;
+    carouselDrag.lastX = e.clientX;
+    carouselDrag.lastT = now;
   });
 
-  function endSlideDrag(e) {
-    if (!slideDrag || e.pointerId !== slideDrag.id) return;
-    const moved = slideDrag.moved;
-    const velocity = slideDrag.v;
-    slideDrag = null;
-    slidesStrip.classList.remove('dragging');
+  function endCarouselDrag(e) {
+    if (!carouselDrag || e.pointerId !== carouselDrag.id) return;
+    const moved = carouselDrag.moved;
+    const vx = carouselDrag.vx;
+    const startPos = carouselDrag.startPos;
+    carouselDrag = null;
+    slidesCarousel.classList.remove('dragging');
 
-    if (moved && e.type !== 'pointercancel') {
-      suppressSlideClick = true;
-      setTimeout(() => { suppressSlideClick = false; }, 350);
-      startSlideInertia(velocity);
+    if (!moved) return;
+
+    suppressCardClick = true;
+    setTimeout(() => { suppressCardClick = false; }, 320);
+
+    const delta = carouselPos - startPos;
+    let dir = 0;
+    if (Math.abs(delta) > 0.14) {
+      dir = delta > 0 ? 1 : -1;
+    } else if (Math.abs(vx) > 0.45) {
+      dir = vx > 0 ? 1 : -1;
     }
+
+    const base = Math.round(startPos);
+    const target = clampCarousel(base + dir);
+    animateCarouselTo(target, 440);
   }
 
-  slidesStrip.addEventListener('pointerup', endSlideDrag);
-  slidesStrip.addEventListener('pointercancel', endSlideDrag);
+  slidesCarousel.addEventListener('pointerup', endCarouselDrag);
+  slidesCarousel.addEventListener('pointercancel', endCarouselDrag);
 
-  slidesStrip.addEventListener('wheel', (e) => {
+  slidesCarousel.addEventListener('wheel', (e) => {
+    if (!slidesOpen) return;
     const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (!raw) return;
     e.preventDefault();
-    stopSlideInertia();
-    if (slideWheelTarget === null) slideWheelTarget = slidesStrip.scrollLeft;
-    let delta = raw;
-    if (e.deltaMode === 1) delta *= 16;
-    else if (e.deltaMode === 2) delta *= slidesStrip.clientWidth;
-    slideWheelTarget = clampSlideScroll(slideWheelTarget + delta);
-    if (!slideWheelRAF) slideWheelRAF = requestAnimationFrame(slideWheelStep);
+
+    wheelAccum += raw;
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { wheelAccum = 0; }, 160);
+    if (Math.abs(wheelAccum) < 28) return;
+
+    const dir = wheelAccum > 0 ? 1 : -1;
+    wheelAccum = 0;
+    const base = Math.round(carouselPos);
+    animateCarouselTo(clampCarousel(base + dir), 440);
   }, { passive: false });
+
+  slidesAddFab.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (slideDeleting || !slidesOpen) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    carouselPos = clampCarousel(Math.round(carouselPos));
+    commitCarousel();
+    const slide = addSlide(false);
+    appendSlideCard(slide);
+  });
+
+  slidesDelete.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (slides.length <= 1 || slideDeleting) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    carouselPos = clampCarousel(Math.round(carouselPos));
+    commitCarousel();
+    deleteSlide(activeSlideIndex);
+  });
 
   slidesOverlay.addEventListener('click', closeSlidesOverview);
   slidesClose.addEventListener('click', closeSlidesOverview);
 
-  slidesBtn.addEventListener('click', () => {
+  slidesCarousel.addEventListener('click', (e) => {
+    if (suppressCardClick) return;
+    if (e.target.closest && e.target.closest('.slide-card')) return;
+    closeSlidesOverview();
+  });
+
+  slidesBtn.addEventListener('click', (e) => {
+    if (suppressSlidesClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (slidesOpen) closeSlidesOverview();
     else openSlidesOverview();
   });
 
-  /* ---------- Инструменты ---------- */
   function setTool(t) {
+    if (tool !== t && t !== 'cursor') {
+      selectedStrokes.clear();
+      selDrag = null;
+    }
+    if (t !== 'shapes') {
+      setShapePlacing(false);
+    } else if (shapeSelected) {
+      setShapePlacing(true);
+    }
+    if (tool !== t) {
+      lastClickedTool = t;
+    }
     tool = t;
+    document.body.classList.toggle('cursor-tool-active', t === 'cursor');
+    cursorBtn.classList.toggle('active', t === 'cursor');
     penBtn.classList.toggle('active', t === 'pen');
     eraserBtn.classList.toggle('active', t === 'eraser');
-    canvas.style.cursor = t === 'eraser' ? 'none' : 'crosshair';
+    shapesBtn.classList.toggle('active', t === 'shapes');
+    canvas.style.cursor = t === 'eraser'
+      ? 'none'
+      : (t === 'cursor' ? 'default' : (t === 'shapes' && shapePlacingActive ? 'crosshair' : (t === 'pen' ? 'crosshair' : 'default')));
     clearRing();
+    syncSelectionBar();
+    updateCursorDebug();
+    syncDrawerUI();
   }
+
+  cursorBtn.addEventListener('click', () => {
+    if (settingsOpen) {
+      closeSettings();
+    }
+    setTool('cursor');
+    lastClickedTool = 'cursor';
+  });
 
   penBtn.addEventListener('click', () => {
     if (lastClickedTool === 'pen') {
@@ -2673,6 +4812,22 @@
     } else {
       setTool('eraser');
       lastClickedTool = 'eraser';
+    }
+  });
+
+  shapesBtn.addEventListener('click', () => {
+    if (settingsOpen && settingsTool === 'shapes') {
+      closeSettings();
+      return;
+    }
+    const alreadyShapes = (tool === 'shapes');
+    setTool('shapes');
+    lastClickedTool = 'shapes';
+    if (!shapeSelected || alreadyShapes) {
+      setShapePlacing(false);
+      openSettings('shapes');
+    } else {
+      setShapePlacing(true);
     }
   });
 
@@ -2694,10 +4849,14 @@
       if (e.key === 'Escape') {
         e.preventDefault();
         closeSlidesOverview();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        animateCarouselTo(clampCarousel(Math.round(carouselPos) + dir), 380);
       }
       return;
     }
-    if (e.target === sizeValue) return;
+    if (e.target === sizeValue || e.target === drawerSizeInput) return;
     if (e.target === cpHex) {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -2707,6 +4866,11 @@
       if (e.key !== 'Escape') return;
     }
     if (e.key === 'Escape') {
+      if (boardSettingsDrawerOpen) {
+        e.preventDefault();
+        closeBoardSettingsDrawer();
+        return;
+      }
       if (confirmOpen) {
         e.preventDefault();
         closeConfirm();
@@ -2717,6 +4881,23 @@
         dismissPop(false);
         return;
       }
+      if (shapePlacingActive) {
+        e.preventDefault();
+        setShapePlacing(false);
+        return;
+      }
+      if (tool === 'cursor' && (selectedStrokes.size || selDrag)) {
+        e.preventDefault();
+        clearSelection();
+        return;
+      }
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') &&
+        tool === 'cursor' && selectedStrokes.size > 0 &&
+        !confirmOpen && !popOpen) {
+      e.preventDefault();
+      deleteSelectedStrokes();
+      return;
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -2733,13 +4914,17 @@
   canvas.addEventListener('pointermove', extendStroke);
   canvas.addEventListener('pointerup', endStroke);
   canvas.addEventListener('pointercancel', endStroke);
-  canvas.addEventListener('lostpointercapture', endStroke);
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!drawing && tool === 'eraser') drawRing(pointerPos(e));
+    const p = pointerPos(e);
+    if (!drawing && tool === 'eraser') {
+      drawRing(p);
+    } else if (tool === 'cursor' && !selDrag) {
+      updateCursorStyle(p);
+    }
   });
   canvas.addEventListener('pointerleave', () => {
-    if (!drawing) clearRing();
+    if (!drawing && !selDrag) clearRing();
   });
 
   canvas.addEventListener('selectstart', e => e.preventDefault());
@@ -2752,30 +4937,36 @@
     btn.addEventListener('click', () => btn.blur());
   });
 
-  window.addEventListener('resize', () => {
+  function handleViewportResize() {
     finalizeIfDrawing();
     dockFinalTop = null;
+    if (settingsOpen && settingsTool) {
+      const rect = dock.getBoundingClientRect();
+      const nextLeft = computeSettingsLeft(settingsTool, rect.width);
+      dock.style.left = Math.round(nextLeft) + 'px';
+      dock.style.setProperty('--dock-x', '0px');
+      dockFinalTop = dock.getBoundingClientRect().top;
+      positionPreview(dockFinalTop);
+      syncPreviewHorizontal();
+    } else {
+      dock.style.left = '50%';
+      dock.style.setProperty('--dock-x', '-50%');
+    }
     resizeCanvas();
     dismissPop(false);
-    if (slidesOpen) {
-      renderSlideStrip();
-      computeSlideSceneTransform();
-      updateSlideStripLayout();
-      scrollActiveSlideIntoView(false);
+    if (slidesOpen && !slideDeleting) {
+      stopCarouselAnimation();
+      carouselPos = clampCarousel(Math.round(carouselPos));
+      commitCarousel();
+      renderSlideCards();
     }
-  });
-  window.addEventListener('orientationchange', () => {
-    finalizeIfDrawing();
-    dockFinalTop = null;
-    resizeCanvas();
-    if (slidesOpen) {
-      renderSlideStrip();
-      computeSlideSceneTransform();
-      updateSlideStripLayout();
-      scrollActiveSlideIntoView(false);
-    }
-  });
+  }
 
+  window.addEventListener('resize', handleViewportResize);
+  window.addEventListener('orientationchange', handleViewportResize);
+
+  buildDrawerSwatches();
+  syncDrawerUI();
   initSlides();
   resizeCanvas();
   requestAnimationFrame(resizeCanvas);
