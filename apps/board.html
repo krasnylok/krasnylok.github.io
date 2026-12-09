@@ -1,0 +1,5477 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>board.</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  body {
+    background-color: #16171b;
+    transition: background-color 0.36s ease;
+  }
+
+  #cursor-debug {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 50;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(20, 20, 24, 0.82);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    display: none;
+  }
+  body.cursor-tool-active #cursor-debug {
+    display: block;
+  }
+
+  /* ---------- Плавающая панель действий над выделением ---------- */
+  .selection-bar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(10px) saturate(1.25);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    border: 1px solid rgba(0, 0, 0, 0.09);
+    border-radius: 999px;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.06),
+      0 10px 24px rgba(0, 0, 0, 0.1);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(-9999px, -9999px, 0) scale(0.92);
+    transition:
+      opacity 0.16s ease,
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .selection-bar.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .selection-bar button {
+    width: 36px;
+    height: 36px;
+    border: 1px solid transparent;
+    background: #ffffff;
+    border-radius: 50%;
+    color: #1a1a1a;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    outline: none;
+    transition:
+      transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.16s ease,
+      color 0.16s ease;
+  }
+
+  .selection-bar button:hover {
+    background: #f3f4f6;
+  }
+
+  .selection-bar button:active {
+    transform: scale(0.86);
+  }
+
+  .selection-bar button:disabled {
+    opacity: 0.28;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .selection-bar button.sel-delete:hover {
+    color: #d13b3b;
+    background: #fef2f2;
+  }
+
+  .selection-bar button svg {
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+
+  /* ---------- Сцена (сжимается по ширине при открытой панели настроек) ---------- */
+  #scene {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    background: #ffffff;
+    border-radius: 0;
+    overflow: hidden;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transform-origin: 50% 50%;
+    transition:
+      left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.28s ease,
+      transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: left, top, width, height, transform, opacity;
+  }
+
+  body.board-settings-open #scene {
+    top: 0;
+    left: 0;
+    width: calc(100% - clamp(276px, 30%, 420px));
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+    cursor: pointer;
+  }
+
+  body.board-settings-open #board {
+    pointer-events: none;
+    cursor: pointer;
+  }
+
+  .scene-preview-badge {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 12;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: none;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-6px);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.board-settings-open .scene-preview-badge {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- Правая панель настроек (плоская колонка, как доска — без отступов и теней) ---------- */
+  .settings-drawer {
+    position: fixed;
+    top: 0;
+    left: auto;
+    right: 0;
+    width: clamp(276px, 30%, 420px);
+    height: 100%;
+    z-index: 11;
+    background: #ffffff;
+    border: none;
+    border-left: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 0;
+    box-shadow: none;
+    color: #1a1a1a;
+    padding: 20px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(100%);
+    transition:
+      opacity 0.24s ease,
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.board-settings-open .settings-drawer {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .drawer-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #1a1a1a;
+  }
+
+  .drawer-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #ffffff;
+    color: #1a1a1a;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.16s ease, transform 0.14s ease;
+  }
+
+  .drawer-close:hover { background: #f2f2f2; }
+  .drawer-close:active { transform: scale(0.9); }
+  .drawer-close svg { width: 18px; height: 18px; }
+
+  /* ---------- Пункты панели настроек (аккордеон) ---------- */
+  .drawer-section {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .drawer-section:last-child { border-bottom: none; }
+
+  .drawer-section-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    border-radius: 10px;
+  }
+
+  .drawer-section-head:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.5);
+  }
+
+  .drawer-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1a1a1a;
+    letter-spacing: 0.01em;
+  }
+
+  .drawer-section-head svg {
+    width: 16px;
+    height: 16px;
+    color: #9a9aa0;
+    flex-shrink: 0;
+    pointer-events: none;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .drawer-section.open .drawer-section-head svg { transform: rotate(180deg); }
+
+  .drawer-section-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .drawer-section.open .drawer-section-body { grid-template-rows: 1fr; }
+
+  .drawer-section-clip {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .drawer-section-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 2px 0 16px;
+  }
+
+  .setting-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Сегментированные кнопки (стиль сетки, пресеты темы) */
+  .drawer-seg {
+    display: flex;
+    gap: 6px;
+  }
+
+  .drawer-seg-btn {
+    flex: 1;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: #f2f2f2;
+    color: #1a1a1a;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .drawer-seg-btn:hover { background: #eaeaea; }
+
+  .drawer-seg-btn.active {
+    background: #1a1a1a;
+    color: #ffffff;
+    border-color: #1a1a1a;
+  }
+
+  .drawer-seg-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.5);
+  }
+
+  .drawer-seg-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  /* Строки своей темы (пипетки цвета) */
+  .theme-color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .theme-color-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .setting-hex {
+    min-width: 66px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f2f2f2;
+    color: #55555a;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+
+  .theme-color-input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 36px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    border-radius: 10px;
+    background: none;
+    cursor: pointer;
+  }
+
+  .theme-color-input::-webkit-color-swatch-wrapper { padding: 2px; }
+  .theme-color-input::-webkit-color-swatch { border: none; border-radius: 7px; }
+  .theme-color-input::-moz-color-swatch { border: none; border-radius: 7px; }
+
+  .theme-color-input:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.5);
+  }
+
+  .setting-hint {
+    font-size: 11px;
+    color: #8a8a90;
+    line-height: 1.35;
+  }
+
+  .setting-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .setting-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+
+  .setting-badge {
+    min-width: 52px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: #f2f2f2;
+    color: #1a1a1a;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    text-align: center;
+    font-family: inherit;
+    outline: none;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input.setting-badge {
+    width: 56px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  input.setting-badge:focus {
+    background: #ffffff;
+    color: #1a1a1a;
+    box-shadow: 0 0 0 2px #1a1a1a;
+  }
+
+  /* ---------- Стилизованные ползунки (в стиле дока) ---------- */
+  .styled-slider {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 26px;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+    --fill: 0%;
+  }
+
+  .styled-slider:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+
+  .styled-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #1a1a1a 0%,
+      #1a1a1a var(--fill),
+      #e5e5e5 var(--fill),
+      #e5e5e5 100%
+    );
+    transition: filter 0.15s ease;
+  }
+
+  .styled-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 2px solid #ffffff;
+    margin-top: -6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition:
+      transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.16s ease;
+  }
+
+  .styled-slider:hover::-webkit-slider-thumb {
+    transform: scale(1.1);
+  }
+
+  .styled-slider:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+    background: #000000;
+  }
+
+  .styled-slider::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #e5e5e5;
+    border: none;
+  }
+
+  .styled-slider::-moz-range-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: #1a1a1a;
+  }
+
+  .styled-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .styled-slider::-moz-range-thumb:hover {
+    transform: scale(1.1);
+  }
+
+  .drawer-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .drawer-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .drawer-swatch:hover { transform: scale(1.08); }
+  .drawer-swatch:active { transform: scale(0.9); }
+
+  .drawer-swatch.active {
+    border-color: #1a1a1a;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1a1a1a;
+  }
+
+  /* ---------- Переключатель в панели настроек ---------- */
+  .drawer-switch {
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: #e5e5e5;
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    transition: background 0.18s ease, border-color 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  .drawer-switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .drawer-switch[aria-checked="true"] {
+    background: #1a1a1a;
+    border-color: #1a1a1a;
+  }
+
+  .drawer-switch[aria-checked="true"] .drawer-switch-knob {
+    transform: translateX(20px);
+  }
+
+  .drawer-switch:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.5);
+  }
+
+  /* При открытой панели настроек доки остаются как в обычном режиме,
+     но не нажимаются. Панель занимает правую колонку — сцена сжимается,
+     а не перекрывается. */
+  body.board-settings-open .dock,
+  body.board-settings-open .fab-dock {
+    pointer-events: none;
+  }
+
+  /* Подсказка по фигурам при открытых настройках остаётся скрытой */
+  body.board-settings-open .shape-prompt {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.slides-mode {
+    background-color: #2b2c31;
+  }
+
+  body.slides-mode #scene {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px) scale(0.95);
+  }
+
+  body.slides-exiting #scene {
+    pointer-events: none;
+  }
+
+  body.slides-mode .dock,
+  body.slides-mode .fab-dock,
+  body.slides-mode .shape-prompt {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.slides-mode .dock,
+  body.shape-placing-mode .dock {
+    --dock-y: calc(100% + 40px);
+  }
+
+  body.slides-mode .fab-dock {
+    transform: translateY(calc(100% + 40px));
+  }
+
+  body.shape-placing-mode .dock,
+  body.shape-placing-mode .fab-dock {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  body.shape-placing-mode .fab-dock {
+    transform: translateY(calc(100% + 40px));
+  }
+
+  /* ---------- Быстрый 3D-свайп слайдов без отдаления сцены ---------- */
+  .quick-slide-3d {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    perspective: 1500px;
+    perspective-origin: 50% 48%;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .quick-slide-3d.active {
+    opacity: 1;
+  }
+
+  .quick-slide-stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .quick-slide-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--qs-w, 720px);
+    height: var(--qs-h, 420px);
+    margin-left: calc(var(--qs-w, 720px) / -2);
+    margin-top: calc(var(--qs-h, 420px) / -2);
+    border-radius: 26px;
+    background: #ffffff;
+    overflow: hidden;
+    transform-origin: 50% 50%;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
+  }
+
+  .quick-slide-card canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(to right, rgba(18, 18, 22, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(18, 18, 22, 0.08) 1px, transparent 1px);
+    background-size: var(--qs-grid, 25px) var(--qs-grid, 25px);
+  }
+
+  .quick-slide-num {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 17, 19, 0.65);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Плашка подсказки при постановке фигуры ---------- */
+  .shape-prompt {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(calc(100% + 40px));
+    padding: 12px 18px;
+    max-width: min(560px, calc(100vw - 28px));
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(10px) saturate(1.25);
+    -webkit-backdrop-filter: blur(10px) saturate(1.25);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 999px;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 6px 20px rgba(0, 0, 0, 0.06),
+      0 20px 40px -12px rgba(0, 0, 0, 0.08);
+    z-index: 12;
+    color: #1a1a1a;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  body.shape-placing-mode .shape-prompt {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  #grid {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: block;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #board {
+    position: fixed;
+    top: 0;
+    left: 0;
+    cursor: crosshair;
+    touch-action: none;
+    display: block;
+    outline: none;
+    -webkit-user-drag: none;
+    z-index: 1;
+  }
+
+  #cursor-layer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    display: block;
+    z-index: 2;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.18);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease;
+    z-index: 5;
+  }
+
+  .overlay.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .preview {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%) scale(0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 9;
+    box-sizing: border-box;
+    width: 3px;
+    height: 3px;
+    background: transparent;
+  }
+
+  .preview.visible {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* ---------- Нижний док и боковые доки (единый слой Z) ---------- */
+  :root { --dock-gap: 14px; }
+
+  .dock {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    --dock-x: -50%;
+    --dock-y: 0px;
+    --dock-scale: 1;
+    transform: translate3d(var(--dock-x), var(--dock-y), 0) scale(var(--dock-scale));
+    padding: 8px;
+    background: var(--dock-bg, rgba(255, 255, 255, 0.6));
+    backdrop-filter: blur(8px) saturate(1.2);
+    -webkit-backdrop-filter: blur(8px) saturate(1.2);
+    border: 1px solid var(--dock-border, rgba(0, 0, 0, 0.08));
+    border-radius: 26px 26px 0 0;
+    box-shadow:
+      0 -1px 2px rgba(0, 0, 0, 0.04),
+      0 -6px 20px rgba(0, 0, 0, 0.05);
+    z-index: 10;
+    transition:
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.18s ease,
+      bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      right 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.18s ease,
+      box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 1;
+    pointer-events: auto;
+    overflow: hidden;
+    will-change: transform, width, height, border-radius;
+  }
+
+  body.dock-unpinned .dock {
+    bottom: var(--dock-gap);
+    border-radius: 999px;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 6px 20px rgba(0, 0, 0, 0.06),
+      0 20px 40px -12px rgba(0, 0, 0, 0.08);
+  }
+
+  body.dock-blur-off .dock,
+  body.dock-blur-off .fab-dock {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--dock-bg-solid, #f1f1f3);
+  }
+
+  .dock.animating {
+    transition: opacity 0.18s ease;
+  }
+
+  .dock.settings-mode {
+    border-radius: 30px;
+  }
+
+  body:not(.dock-unpinned) .dock.settings-mode {
+    border-radius: 30px 30px 0 0;
+  }
+
+  .dock.hidden {
+    --dock-y: calc(100% + 40px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .fab-dock {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--dock-bg, rgba(255, 255, 255, 0.6));
+    backdrop-filter: blur(8px) saturate(1.2);
+    -webkit-backdrop-filter: blur(8px) saturate(1.2);
+    border: 1px solid var(--dock-border, rgba(0, 0, 0, 0.08));
+    border-radius: 0 26px 0 0;
+    box-shadow:
+      0 -1px 2px rgba(0, 0, 0, 0.04),
+      0 -6px 20px rgba(0, 0, 0, 0.05);
+    z-index: 10;
+    transition:
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.18s ease,
+      bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      right 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.18s ease,
+      box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body.dock-unpinned .fab-dock {
+    bottom: var(--dock-gap);
+    left: var(--dock-gap);
+    border-radius: 999px;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 6px 20px rgba(0, 0, 0, 0.06),
+      0 20px 40px -12px rgba(0, 0, 0, 0.08);
+  }
+
+  .fab-dock.hidden {
+    transform: translateY(calc(100% + 40px));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .fab-dock button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid transparent;
+    background: var(--dock-btn-bg, #ffffff);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+    color: var(--dock-ink, #1a1a1a);
+    padding: 0;
+    outline: none;
+    touch-action: manipulation;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .fab-dock button:focus, .fab-dock button:focus-visible { outline: none; }
+  .fab-dock button svg {
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+  .fab-dock button:active {
+    transform: scale(0.86);
+    transition:
+      transform 0.07s ease-out,
+      background 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+  }
+  .fab-dock button:disabled { opacity: 0.3; cursor: default; background: var(--dock-btn-bg, #ffffff); }
+  .fab-dock button:disabled:active { transform: none; }
+
+  .fab-dock.corner-right {
+    left: auto;
+    right: 0;
+    z-index: 10;
+  }
+
+  body.dock-unpinned .fab-dock.corner-right { right: var(--dock-gap); }
+
+  body:not(.dock-unpinned) .fab-dock.corner-right {
+    border-radius: 26px 0 0 0;
+  }
+
+  #slidesBtn {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  #slidesBtn.swiping {
+    cursor: grabbing;
+    transform: scale(0.92);
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    white-space: nowrap;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .dock.settings-mode .tools {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+  }
+
+  .tools .divider {
+    width: 1px;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.12);
+    margin: 0 3px;
+    flex-shrink: 0;
+    border-radius: 1px;
+  }
+
+  .settings-content {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 224px;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    box-sizing: border-box;
+  }
+
+  .dock.settings-mode .settings-content {
+    position: static;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+    transition: opacity 0.28s ease 0.04s,
+                transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 32px;
+  }
+
+  .shape-picker {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 36px;
+  }
+
+  .dock.shapes-settings .shape-picker {
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    gap: 6px;
+  }
+
+  .dock.shapes-settings .settings-row,
+  .dock.shapes-settings .colors {
+    display: flex;
+  }
+
+  .dock.shapes-settings .settings-content {
+    width: 268px;
+  }
+
+  .shape-choice-btn {
+    flex: 1 1 auto;
+    height: 34px !important;
+    width: auto !important;
+    min-width: 72px;
+    border-radius: 999px !important;
+    padding: 0 10px !important;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f2f2f2 !important;
+    color: #1a1a1a !important;
+    border: 1px solid transparent !important;
+  }
+
+  .shape-choice-btn.active {
+    background: #1a1a1a !important;
+    color: #ffffff !important;
+  }
+
+  .shape-choice-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+    flex-shrink: 0;
+  }
+
+  .dock button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid transparent;
+    background: var(--dock-btn-bg, #ffffff);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+    color: var(--dock-ink, #1a1a1a);
+    padding: 0;
+    outline: none;
+    touch-action: manipulation;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .dock button:focus,
+  .dock button:focus-visible { outline: none; }
+
+  .dock button svg {
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+
+  .dock #eraserBtn svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .dock button.active {
+    background: var(--dock-active-bg, #1a1a1a);
+    color: var(--dock-active-ink, #ffffff);
+    border-color: var(--dock-active-bg, #1a1a1a);
+  }
+
+  .dock button:disabled {
+    opacity: 0.3;
+    cursor: default;
+    background: var(--dock-btn-bg, #ffffff);
+  }
+
+  .dock button:active {
+    transform: scale(0.86);
+    transition:
+      transform 0.07s ease-out,
+      background 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+  }
+
+  .dock button:disabled:active { transform: none; }
+
+  .size-value {
+    width: 42px;
+    height: 32px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 999px;
+    background: var(--dock-btn-bg, #f2f2f2);
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dock-ink, #1a1a1a);
+    padding: 0;
+    outline: none;
+    font-variant-numeric: tabular-nums;
+    font-family: inherit;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+    -moz-appearance: textfield;
+    appearance: textfield;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+  }
+
+  .size-value:focus {
+    background: var(--dock-btn-bg, #ffffff);
+    box-shadow: 0 0 0 2px var(--dock-ink, #1a1a1a);
+  }
+
+  .size-value::-webkit-outer-spin-button,
+  .size-value::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .settings-row input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+    margin: 0;
+    --fill: 0%;
+  }
+
+  .settings-row input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background:
+      linear-gradient(to right,
+        #1a1a1a 0%,
+        #1a1a1a var(--fill),
+        #e5e5e5 var(--fill),
+        #e5e5e5 100%);
+  }
+
+  .settings-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #1a1a1a;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    margin-top: -6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+
+  .settings-row input[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+    background: #000000;
+  }
+
+  .settings-row input[type="range"]::-moz-range-track {
+    height: 6px;
+    background: #e5e5e5;
+    border-radius: 999px;
+    border: none;
+  }
+
+  .settings-row input[type="range"]::-moz-range-progress {
+    background: #1a1a1a;
+    height: 6px;
+    border-radius: 999px;
+  }
+
+  .settings-row input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: #1a1a1a;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    cursor: pointer;
+  }
+
+  .colors {
+    display: none;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    width: 100%;
+    height: 32px;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 999px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
+  }
+
+  .colors::-webkit-scrollbar { display: none; }
+
+  .dock.pen-settings .colors {
+    display: flex;
+  }
+
+  .dock .color-swatch {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .dock .color-swatch:active {
+    transform: scale(0.88);
+    transition: transform 0.07s ease-out;
+  }
+
+  .dock .color-swatch.active::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 11px;
+    height: 6px;
+    border-left: 2.5px solid #ffffff;
+    border-bottom: 2.5px solid #ffffff;
+    transform: translate(-50%, -62%) rotate(-45deg);
+    filter:
+      drop-shadow(0 0 1px rgba(0, 0, 0, 0.85))
+      drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.55));
+  }
+
+  .dock .color-swatch.custom {
+    background: conic-gradient(#ff5757, #ffb84d, #ffe14d, #6ee76e, #4dd7ff, #4d6bff, #b04dff, #ff5757);
+    overflow: hidden;
+  }
+
+  .dock .color-swatch.custom svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: auto;
+    width: 14px;
+    height: 14px;
+    color: #ffffff;
+    filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.6));
+    pointer-events: none;
+  }
+
+  /* ---------- Режим обзора слайдов ---------- */
+  .slides-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  body.slides-mode .slides-ui {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  body.slides-exiting .slides-ui {
+    visibility: visible;
+    pointer-events: none;
+  }
+
+  body.slides-exiting .slides-overlay,
+  body.slides-exiting .slides-carousel,
+  body.slides-exiting .slides-actions,
+  body.slides-exiting .slides-topbar,
+  body.slides-exiting .slides-topbar * {
+    pointer-events: none;
+  }
+
+  .slides-overlay {
+    position: absolute;
+    inset: 0;
+  }
+
+  .slides-topbar {
+    position: absolute;
+    top: max(18px, env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    transform: translateY(-10px);
+    transition:
+      opacity 0.26s ease,
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.slides-mode .slides-topbar {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.12s;
+  }
+
+  .slides-title {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: none;
+    border: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+
+  .slides-count {
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.45);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slides-close {
+    pointer-events: auto;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: rgba(255, 255, 255, 0.92);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    outline: none;
+    transition: opacity 0.16s ease, transform 0.12s ease;
+  }
+
+  .slides-close:hover { opacity: 0.7; background: none; }
+  .slides-close:active { transform: scale(0.92); }
+  .slides-close svg { width: 24px; height: 24px; pointer-events: none; }
+
+  .slides-carousel {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    perspective: 1500px;
+    perspective-origin: 50% 46%;
+    touch-action: none;
+    cursor: grab;
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity 0.3s ease,
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.slides-mode .slides-carousel {
+    opacity: 1;
+    transform: scale(1);
+    transition-delay: 0.06s;
+  }
+
+  .slides-carousel.dragging { cursor: grabbing; }
+
+  .slides-carousel.busy {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  body.slides-exiting .slides-carousel {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .slides-stage {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .slide-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--slide-card-w, 700px);
+    height: var(--slide-card-h, 420px);
+    margin-left: calc(var(--slide-card-w, 700px) / -2);
+    margin-top: calc(var(--slide-card-h, 420px) / -2);
+    padding: 0;
+    border: none;
+    border-radius: 26px;
+    background: #ffffff;
+    overflow: hidden;
+    cursor: pointer;
+    outline: none;
+    transform-origin: 50% 50%;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+    transition: box-shadow 0.25s ease;
+  }
+
+  .slide-card canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(to right, rgba(18, 18, 22, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(18, 18, 22, 0.08) 1px, transparent 1px);
+    background-size: var(--slide-grid, 25px) var(--slide-grid, 25px);
+    pointer-events: none;
+  }
+
+  .slide-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 11, 13, 0.3);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+
+  .slide-card:not(.is-active)::after { opacity: 1; }
+
+  .slide-card.is-active {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.72),
+      0 34px 90px rgba(0, 0, 0, 0.58);
+  }
+
+  .slide-card-num {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    z-index: 2;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(16, 17, 19, 0.58);
+    color: rgba(255, 255, 255, 0.94);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .slides-actions {
+    position: absolute;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    transform: translateX(-50%) translateY(14px) scale(0.9);
+    transition:
+      opacity 0.26s ease,
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.slides-mode .slides-actions {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+    transition-delay: 0.14s;
+  }
+
+  .slides-action {
+    width: 58px;
+    height: 58px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #16171a;
+    padding: 0;
+    cursor: pointer;
+    outline: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    transition:
+      opacity 0.16s ease,
+      background 0.16s ease,
+      color 0.16s ease,
+      transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .slides-action svg {
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+
+  .slides-action:hover {
+    background: #ffffff;
+    transform: translateY(-2px) scale(1.04);
+  }
+
+  .slides-action:active {
+    transform: translateY(0) scale(0.94);
+  }
+
+  .slides-action:disabled {
+    opacity: 0.32;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .slides-delete:hover {
+    color: #d13b3b;
+  }
+
+  /* ---------- Модальные окна с усиленным скруглением ---------- */
+  .color-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .color-modal[hidden] { display: none; }
+
+  .cm-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .color-modal.open .cm-backdrop { opacity: 1; }
+
+  .cm-panel {
+    position: relative;
+    width: 268px;
+    max-width: 100%;
+    padding: 18px;
+    background: #141416;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 36px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+    transform: scale(1.18);
+    opacity: 0;
+    transition:
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.3s ease;
+  }
+
+  .color-modal.open .cm-panel {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  .cm-text { padding: 4px 6px 0; }
+
+  .cm-title {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .cm-sub {
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .cp-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 2px;
+  }
+
+  .cp-preview {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: background 0.06s linear;
+  }
+
+  .cp-hex {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.88);
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 0 12px;
+    height: 36px;
+    width: 104px;
+    box-sizing: border-box;
+    outline: none;
+    caret-color: #ffffff;
+    text-transform: uppercase;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .cp-hex:focus {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  .cp-area {
+    position: relative;
+    width: 100%;
+    height: 160px;
+    border-radius: 22px;
+    touch-action: none;
+    cursor: crosshair;
+    box-sizing: border-box;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .cp-hue {
+    position: relative;
+    width: 100%;
+    height: 20px;
+    border-radius: 999px;
+    background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+    touch-action: none;
+    cursor: pointer;
+    box-sizing: border-box;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .cp-dot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    border: 2.5px solid #ffffff;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.4),
+      0 2px 6px rgba(0, 0, 0, 0.35);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .cm-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .cm-btn {
+    flex: 1;
+    height: 42px;
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #ffffff;
+    cursor: pointer;
+    outline: none;
+    transition: background 0.16s ease, transform 0.1s ease;
+  }
+
+  .cm-btn:active { transform: scale(0.97); }
+
+  .cm-cancel {
+    background: #2a2a2e;
+  }
+
+  .cm-cancel:hover { background: #36363c; }
+
+  .cm-save {
+    background: #ffffff;
+    color: #1a1a1a;
+  }
+
+  .cm-save:hover { background: #f2f2f2; }
+
+  @media (max-width: 760px) {
+    .settings-drawer {
+      top: auto;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-width: none;
+      height: 62%;
+      border: none;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 0;
+      transform: translateY(100%);
+    }
+    body.board-settings-open .settings-drawer {
+      transform: translateY(0);
+    }
+    body.board-settings-open #scene {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  @media (min-width: 2200px) {
+    :root { --dock-gap: 22px; }
+    .dock { padding: 10px; }
+    .dock.settings-mode { border-radius: 36px; }
+    body:not(.dock-unpinned) .dock.settings-mode { border-radius: 36px 36px 0 0; }
+    .dock button { width: 60px; height: 60px; }
+    .dock button svg { width: 30px; height: 30px; }
+    .dock #eraserBtn svg { width: 36px; height: 36px; }
+    .tools .divider { height: 38px; }
+    .dock.settings-mode .tools { top: 10px; left: 10px; }
+    .settings-content { top: 10px; left: 10px; width: 280px; gap: 10px; }
+    .settings-row { height: 40px; }
+    .size-value { width: 54px; height: 40px; font-size: 15px; border-radius: 999px; }
+    .colors { height: 40px; }
+    .dock .color-swatch { width: 40px; height: 40px; border-radius: 0; }
+    .settings-row input[type="range"] { height: 40px; }
+    .settings-row input[type="range"]::-webkit-slider-runnable-track { height: 8px; }
+    .settings-row input[type="range"]::-webkit-slider-thumb {
+      width: 22px; height: 22px; margin-top: -7px;
+    }
+    .settings-row input[type="range"]::-moz-range-track { height: 8px; }
+    .settings-row input[type="range"]::-moz-range-progress { height: 8px; }
+    .settings-row input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+    .cm-panel { width: 330px; padding: 22px; border-radius: 42px; gap: 16px; }
+    .cp-preview { width: 42px; height: 42px; border-radius: 999px; }
+    .cp-hex { height: 42px; width: 118px; font-size: 16px; border-radius: 999px; padding: 0 14px; }
+    .cp-area { height: 200px; border-radius: 26px; }
+    .cp-hue { height: 24px; }
+    .cp-dot { width: 20px; height: 20px; border-width: 3px; }
+    .cm-btn { height: 48px; font-size: 15px; border-radius: 999px; }
+    .fab-dock { padding: 10px; }
+    .fab-dock button { width: 60px; height: 60px; }
+    .fab-dock button svg { width: 30px; height: 30px; }
+  }
+
+  @media (max-width: 480px) {
+    :root { --dock-gap: 10px; }
+    .dock { padding: 6px; }
+    .dock.settings-mode { border-radius: 26px; }
+    body:not(.dock-unpinned) .dock.settings-mode { border-radius: 26px 26px 0 0; }
+    .dock button { width: 42px; height: 42px; }
+    .dock button svg { width: 21px; height: 21px; }
+    .dock #eraserBtn svg { width: 25px; height: 25px; }
+    .tools .divider { height: 24px; }
+    .dock.settings-mode .tools { top: 6px; left: 6px; }
+    .settings-content { top: 6px; left: 6px; width: 182px; gap: 6px; }
+    .dock.shapes-settings .settings-content { width: 224px; }
+    .settings-row { height: 28px; }
+    .size-value { width: 38px; height: 28px; font-size: 12px; border-radius: 999px; }
+    .colors { height: 26px; }
+    .dock .color-swatch { width: 26px; height: 26px; border-radius: 0; }
+    .settings-row input[type="range"] { height: 28px; }
+    .settings-row input[type="range"]::-webkit-slider-runnable-track { height: 5px; }
+    .settings-row input[type="range"]::-webkit-slider-thumb {
+      width: 15px; height: 15px; margin-top: -5px;
+    }
+    .settings-row input[type="range"]::-moz-range-track { height: 5px; }
+    .settings-row input[type="range"]::-moz-range-progress { height: 5px; }
+    .settings-row input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; }
+    .cm-panel { width: 240px; padding: 15px; border-radius: 30px; gap: 12px; }
+    .cp-preview { width: 32px; height: 32px; border-radius: 999px; }
+    .cp-hex { height: 32px; width: 92px; font-size: 12.5px; border-radius: 999px; padding: 0 10px; }
+    .cp-area { height: 132px; border-radius: 18px; }
+    .cp-hue { height: 16px; }
+    .cp-dot { width: 14px; height: 14px; border-width: 2px; }
+    .cm-btn { height: 38px; font-size: 12.5px; border-radius: 999px; }
+    .fab-dock { padding: 6px; }
+    .fab-dock button { width: 42px; height: 42px; }
+    .fab-dock button svg { width: 21px; height: 21px; }
+
+    .slides-topbar { top: max(12px, env(safe-area-inset-top)); padding: 0 14px; }
+    .slides-title { padding: 0; font-size: 13px; }
+    .slides-close { width: 38px; height: 38px; }
+    .slide-card, .quick-slide-card { border-radius: 20px; }
+    .slide-card-num { left: 9px; top: 9px; padding: 2px 7px; font-size: 10px; }
+    .slides-actions { bottom: calc(16px + env(safe-area-inset-bottom)); gap: 10px; }
+    .slides-action { width: 52px; height: 52px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor-debug">Курсор готов</div>
+
+<div class="selection-bar" id="selectionBar" aria-label="Действия со штрихом">
+  <button type="button" class="sel-delete" id="selDeleteBtn" title="Удалить" aria-label="Удалить">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16"/>
+      <path d="M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"/>
+      <path d="M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12"/>
+    </svg>
+  </button>
+  <button type="button" id="selLayerDownBtn" title="На слой ниже" aria-label="На слой ниже">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14"/>
+      <path d="M6 13l6 6 6-6"/>
+    </svg>
+  </button>
+  <button type="button" id="selLayerUpBtn" title="На слой выше" aria-label="На слой выше">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 19V5"/>
+      <path d="M6 11l6-6 6 6"/>
+    </svg>
+  </button>
+</div>
+
+<div class="shape-prompt" id="shapePrompt">
+  Чтобы начертить фигуру, зажмите стилус на нужной позиции фигуры и отведите от неё — так задаются и размер, и поворот
+</div>
+
+<div class="scene-preview-badge" id="scenePreviewBadge">Предпросмотр — нажмите, чтобы закрыть</div>
+
+<div id="scene">
+  <canvas id="grid"></canvas>
+  <canvas id="board"></canvas>
+  <canvas id="cursor-layer"></canvas>
+</div>
+
+<aside class="settings-drawer" id="settingsDrawer" aria-label="Настройки">
+  <div class="drawer-header">
+    <div class="drawer-title">Настройки</div>
+    <button type="button" class="drawer-close" id="drawerCloseBtn" title="Закрыть настройки" aria-label="Закрыть настройки">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="M6 6l12 12"/>
+        <path d="M18 6L6 18"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Пункт: Сетка -->
+  <section class="drawer-section open" id="drawerSecGrid">
+    <button type="button" class="drawer-section-head" aria-expanded="true" aria-controls="drawerSecGridBody">
+      <span class="drawer-section-title">Сетка</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+    <div class="drawer-section-body" id="drawerSecGridBody">
+      <div class="drawer-section-clip">
+        <div class="drawer-section-inner">
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Показ сетки</span>
+              <button type="button" class="drawer-switch" id="drawerGridToggle" role="switch" aria-checked="true" aria-label="Показ сетки">
+                <span class="drawer-switch-knob"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Шаг по вертикали</span>
+              <span class="setting-badge" id="drawerGridStepYVal">25 px</span>
+            </div>
+            <input type="range" class="styled-slider" id="drawerGridStepYSlider" min="10" max="80" value="25">
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Шаг по горизонтали</span>
+              <span class="setting-badge" id="drawerGridStepXVal">25 px</span>
+            </div>
+            <input type="range" class="styled-slider" id="drawerGridStepXSlider" min="10" max="80" value="25">
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Стиль сетки</span>
+            </div>
+            <div class="drawer-seg" id="drawerGridStyleSeg">
+              <button type="button" class="drawer-seg-btn drawer-grid-style-btn active" data-style="lines">Линии</button>
+              <button type="button" class="drawer-seg-btn drawer-grid-style-btn" data-style="dots">Точки</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Толщина линий</span>
+              <span class="setting-badge" id="drawerGridThickVal">1 px</span>
+            </div>
+            <input type="range" class="styled-slider" id="drawerGridThickSlider" min="1" max="4" value="1">
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Яркость сетки</span>
+              <span class="setting-badge" id="drawerGridAlphaVal">8%</span>
+            </div>
+            <input type="range" class="styled-slider" id="drawerGridAlphaSlider" min="0" max="40" value="8">
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Цвет фона</span>
+            </div>
+            <div class="drawer-colors" id="drawerBgColors"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Пункт: Сглаживание -->
+  <section class="drawer-section" id="drawerSecSmooth">
+    <button type="button" class="drawer-section-head" aria-expanded="false" aria-controls="drawerSecSmoothBody">
+      <span class="drawer-section-title">Сглаживание</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+    <div class="drawer-section-body" id="drawerSecSmoothBody">
+      <div class="drawer-section-clip">
+        <div class="drawer-section-inner">
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Сглаживание штриха</span>
+              <span class="setting-badge" id="drawerSmoothVal">15 ms</span>
+            </div>
+            <input type="range" class="styled-slider" id="drawerSmoothSlider" min="0" max="60" value="15">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Пункт: Док -->
+  <section class="drawer-section" id="drawerSecDock">
+    <button type="button" class="drawer-section-head" aria-expanded="false" aria-controls="drawerSecDockBody">
+      <span class="drawer-section-title">Док</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+    <div class="drawer-section-body" id="drawerSecDockBody">
+      <div class="drawer-section-clip">
+        <div class="drawer-section-inner">
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Прикрепить док</span>
+              <button type="button" class="drawer-switch" id="drawerDockPin" role="switch" aria-checked="true" aria-label="Прикрепить док">
+                <span class="drawer-switch-knob"></span>
+              </button>
+            </div>
+            <div class="setting-hint">Все доки прижаты к нижнему краю экрана</div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Размытие</span>
+              <button type="button" class="drawer-switch" id="drawerDockBlur" role="switch" aria-checked="true" aria-label="Размытие под доками">
+                <span class="drawer-switch-knob"></span>
+              </button>
+            </div>
+            <div class="setting-hint">Размытие фона, просвечивающего сквозь доки</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Пункт: Тема -->
+  <section class="drawer-section" id="drawerSecTheme">
+    <button type="button" class="drawer-section-head" aria-expanded="false" aria-controls="drawerSecThemeBody">
+      <span class="drawer-section-title">Тема</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+    <div class="drawer-section-body" id="drawerSecThemeBody">
+      <div class="drawer-section-clip">
+        <div class="drawer-section-inner">
+          <div class="setting-block">
+            <div class="drawer-seg" id="themePresets">
+              <button type="button" class="drawer-seg-btn theme-preset-btn active" data-theme="light">Светлая</button>
+              <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="gray">Серая</button>
+              <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="dark">Тёмная</button>
+              <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="custom">Своя</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Своя тема</span>
+            </div>
+            <div class="theme-color-row">
+              <span class="setting-label">Док</span>
+              <div class="theme-color-right">
+                <span class="setting-hex" id="themeDockHex">#F2F2F4</span>
+                <input type="color" class="theme-color-input" id="themeDockColor" value="#ffffff" aria-label="Цвет дока">
+              </div>
+            </div>
+            <div class="theme-color-row">
+              <span class="setting-label">Сетка</span>
+              <div class="theme-color-right">
+                <span class="setting-hex" id="themeGridHex">#121216</span>
+                <input type="color" class="theme-color-input" id="themeGridColor" value="#121216" aria-label="Цвет сетки">
+              </div>
+            </div>
+            <div class="theme-color-row">
+              <span class="setting-label">Фон</span>
+              <div class="theme-color-right">
+                <span class="setting-hex" id="themeBgHex">#FFFFFF</span>
+                <input type="color" class="theme-color-input" id="themeBgColor" value="#ffffff" aria-label="Цвет фона">
+              </div>
+            </div>
+            <div class="setting-hint">Изменение цвета переключает тему на «Своя»</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</aside>
+
+<div class="quick-slide-3d" id="quickSlide3d" aria-hidden="true">
+  <div class="quick-slide-stage" id="quickSlideStage"></div>
+</div>
+
+<div class="slides-ui" id="slidesUi" aria-hidden="true">
+  <div class="slides-overlay" id="slidesOverlay"></div>
+  <div class="slides-topbar">
+    <div class="slides-title">Слайды <span class="slides-count" id="slidesCount">1</span></div>
+    <button class="slides-close" id="slidesClose" title="Закрыть" aria-label="Закрыть">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 6l12 12"/>
+        <path d="M18 6L6 18"/>
+      </svg>
+    </button>
+  </div>
+  <div class="slides-carousel" id="slidesCarousel">
+    <div class="slides-stage" id="slidesStage"></div>
+  </div>
+  <div class="slides-actions">
+    <button class="slides-action slides-add-fab" id="slidesAddFab" title="Новый слайд" aria-label="Новый слайд">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14"/>
+        <path d="M5 12h14"/>
+      </svg>
+    </button>
+    <button class="slides-action slides-delete" id="slidesDelete" title="Удалить выбранный слайд" aria-label="Удалить выбранный слайд">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 7h16"/>
+        <path d="M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"/>
+        <path d="M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="preview" id="preview"></div>
+
+<div class="dock" id="dock">
+  <div class="tools" id="tools">
+    <button id="cursorBtn" title="Курсор" aria-label="Курсор">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <path d="M5 4l13 7.2-5.6 1.5-2.6 5.3L5 4z"
+              vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
+    <button id="penBtn" class="active" title="Ручка" aria-label="Ручка">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"
+              vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
+    <button id="eraserBtn" title="Ластик" aria-label="Ластик">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <g transform="rotate(-45 12 12)">
+          <rect x="4.5" y="9" width="15" height="6" rx="2"
+                vector-effect="non-scaling-stroke"/>
+          <line x1="10" y1="9" x2="10" y2="15"
+                vector-effect="non-scaling-stroke"/>
+        </g>
+      </svg>
+    </button>
+    <button id="shapesBtn" title="Фигуры" aria-label="Фигуры">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <rect x="3.5" y="4.5" width="9.5" height="9.5" rx="2" vector-effect="non-scaling-stroke"/>
+        <circle cx="15.5" cy="15.5" r="5" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
+    <div class="divider"></div>
+    <button id="undoBtn" title="Отменить" aria-label="Отменить" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <path d="M8.5 4.5 3.5 9.5l5 5" vector-effect="non-scaling-stroke"/>
+        <path d="M3.5 9.5H14a6 6 0 0 1 0 12h-4" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
+    <button id="redoBtn" title="Вернуть" aria-label="Вернуть" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <path d="M15.5 4.5l5 5-5 5" vector-effect="non-scaling-stroke"/>
+        <path d="M20.5 9.5H10a6 6 0 0 0 0 12h4" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
+    <button id="clearBtn" title="Очистить доску" aria-label="Очистить доску" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <path d="M4 7h16" vector-effect="non-scaling-stroke"/>
+        <path d="M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"
+              vector-effect="non-scaling-stroke"/>
+        <path d="M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12"
+              vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="settings-content" id="settingsContent">
+    <div class="shape-picker" id="shapePicker">
+      <button type="button" class="shape-choice-btn active" data-shape="square" id="shapeSquareBtn" title="Квадрат">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="4" y="4" width="16" height="16" rx="2"/>
+        </svg>
+        <span>Квадрат</span>
+      </button>
+      <button type="button" class="shape-choice-btn" data-shape="circle" id="shapeCircleBtn" title="Круг">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="12" cy="12" r="8.5"/>
+        </svg>
+        <span>Круг</span>
+      </button>
+      <button type="button" class="shape-choice-btn" data-shape="arrow" id="shapeArrowBtn" title="Стрела">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/>
+          <path d="M13 6l6 6-6 6"/>
+        </svg>
+        <span>Стрела</span>
+      </button>
+    </div>
+    <div class="settings-row">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2"
+             class="size-value" id="sizeValue" value="3" aria-label="Размер">
+      <input type="range" id="sizeSlider" min="1" max="70" value="3">
+    </div>
+    <div class="colors" id="colors">
+      <button class="color-swatch active" data-color="#1a1a1a" style="background:#1a1a1a" title="Чёрный" aria-label="Чёрный"></button>
+      <button class="color-swatch" data-color="#374151" style="background:#374151" title="Графитовый" aria-label="Графитовый"></button>
+      <button class="color-swatch" data-color="#6b7280" style="background:#6b7280" title="Серый" aria-label="Серый"></button>
+      <button class="color-swatch" data-color="#d1d5db" style="background:#d1d5db" title="Светло-серый" aria-label="Светло-серый"></button>
+      <button class="color-swatch" data-color="#795548" style="background:#795548" title="Коричневый" aria-label="Коричневый"></button>
+      <button class="color-swatch" data-color="#e74c3c" style="background:#e74c3c" title="Красный" aria-label="Красный"></button>
+      <button class="color-swatch" data-color="#ff8a80" style="background:#ff8a80" title="Коралловый" aria-label="Коралловый"></button>
+      <button class="color-swatch" data-color="#f39c12" style="background:#f39c12" title="Оранжевый" aria-label="Оранжевый"></button>
+      <button class="color-swatch" data-color="#ffb74d" style="background:#ffb74d" title="Янтарный" aria-label="Янтарный"></button>
+      <button class="color-swatch" data-color="#f1c40f" style="background:#f1c40f" title="Жёлтый" aria-label="Жёлтый"></button>
+      <button class="color-swatch" data-color="#fff176" style="background:#fff176" title="Лимонный" aria-label="Лимонный"></button>
+      <button class="color-swatch" data-color="#aed581" style="background:#aed581" title="Лаймовый" aria-label="Лаймовый"></button>
+      <button class="color-swatch" data-color="#7cb342" style="background:#7cb342" title="Салатовый" aria-label="Салатовый"></button>
+      <button class="color-swatch" data-color="#27ae60" style="background:#27ae60" title="Зелёный" aria-label="Зелёный"></button>
+      <button class="color-swatch" data-color="#16a085" style="background:#16a085" title="Бирюзовый" aria-label="Бирюзовый"></button>
+      <button class="color-swatch" data-color="#4db6ac" style="background:#4db6ac" title="Морская волна" aria-label="Морская волна"></button>
+      <button class="color-swatch" data-color="#3498db" style="background:#3498db" title="Голубой" aria-label="Голубой"></button>
+      <button class="color-swatch" data-color="#64b5f6" style="background:#64b5f6" title="Небесный" aria-label="Небесный"></button>
+      <button class="color-swatch" data-color="#1f3a93" style="background:#1f3a93" title="Тёмно-синий" aria-label="Тёмно-синий"></button>
+      <button class="color-swatch" data-color="#7986cb" style="background:#7986cb" title="Индиго" aria-label="Индиго"></button>
+      <button class="color-swatch" data-color="#9b59b6" style="background:#9b59b6" title="Фиолетовый" aria-label="Фиолетовый"></button>
+      <button class="color-swatch" data-color="#ba68c8" style="background:#ba68c8" title="Сиреневый" aria-label="Сиреневый"></button>
+      <button class="color-swatch" data-color="#e91e63" style="background:#e91e63" title="Розовый" aria-label="Розовый"></button>
+      <button class="color-swatch" data-color="#f06292" style="background:#f06292" title="Розовый светлый" aria-label="Розовый светлый"></button>
+      <button class="color-swatch custom" id="customBtn" title="Свой цвет" aria-label="Свой цвет">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="fab-dock" id="fabDock">
+  <div class="divider"></div>
+  <button id="forgetBtn" title="Забыть" aria-label="Забыть">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+    </svg>
+  </button>
+  <button id="fsBtn" title="Полный экран" aria-label="Полный экран">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+         vector-effect="non-scaling-stroke">
+      <path d="M8 3H5a2 2 0 0 0-2 2v3" vector-effect="non-scaling-stroke"/>
+      <path d="M21 8V5a2 2 0 0 0-2-2h-3" vector-effect="non-scaling-stroke"/>
+      <path d="M3 16v3a2 2 0 0 0 2 2h3" vector-effect="non-scaling-stroke"/>
+      <path d="M16 21h3a2 2 0 0 0 2-2v-3" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </button>
+</div>
+
+<div class="fab-dock corner-right" id="slidesDock">
+  <button id="boardSettingsBtn" title="Настройки" aria-label="Настройки">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+         vector-effect="non-scaling-stroke">
+      <circle cx="12" cy="12" r="3" vector-effect="non-scaling-stroke"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+            vector-effect="non-scaling-stroke"/>
+    </svg>
+  </button>
+  <button id="slidesBtn" title="Слайды (нажмите для обзора или свайпните влево/вправо)" aria-label="Слайды">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="8" width="14" height="11" rx="3"/>
+      <rect x="7" y="3" width="14" height="11" rx="3" fill="#ffffff"/>
+    </svg>
+  </button>
+</div>
+
+<div class="color-modal" id="colorModal" hidden>
+  <div class="cm-backdrop" id="cmBackdrop"></div>
+  <div class="cm-panel" id="colorPanel">
+    <div class="cp-preview-row">
+      <div class="cp-preview" id="cpPreview" style="background:#1a1a1a"></div>
+      <input class="cp-hex" id="cpHex" type="text" value="#1A1A1A"
+             spellcheck="false" autocomplete="off" autocapitalize="characters"
+             maxlength="7" aria-label="HEX-код цвета">
+    </div>
+    <div class="cp-area" id="cpArea"><div class="cp-dot" id="cpAreaDot"></div></div>
+    <div class="cp-hue" id="cpHue"><div class="cp-dot" id="cpHueDot"></div></div>
+    <div class="cm-actions">
+      <button class="cm-btn cm-cancel" id="cpCancel">Отмена</button>
+      <button class="cm-btn cm-save" id="cpSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="color-modal" id="confirmModal" hidden>
+  <div class="cm-backdrop" id="confirmBackdrop"></div>
+  <div class="cm-panel">
+    <div class="cm-text">
+      <div class="cm-title" id="confirmTitle">Очистить доску?</div>
+      <div class="cm-sub" id="confirmSub">Все штрихи будут удалены. Отменить это действие нельзя.</div>
+    </div>
+    <div class="cm-actions">
+      <button class="cm-btn cm-cancel" id="confirmCancel">Отмена</button>
+      <button class="cm-btn cm-save" id="confirmOk">Очистить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const sceneEl = document.getElementById('scene');
+  const settingsDrawer = document.getElementById('settingsDrawer');
+  const drawerCloseBtn = document.getElementById('drawerCloseBtn');
+  const drawerGridToggle = document.getElementById('drawerGridToggle');
+  const drawerGridAlphaSlider = document.getElementById('drawerGridAlphaSlider');
+  const drawerGridAlphaVal = document.getElementById('drawerGridAlphaVal');
+  const drawerSmoothSlider = document.getElementById('drawerSmoothSlider');
+  const drawerSmoothVal = document.getElementById('drawerSmoothVal');
+  const drawerBgColorsEl = document.getElementById('drawerBgColors');
+  const drawerGridStepXSlider = document.getElementById('drawerGridStepXSlider');
+  const drawerGridStepXVal = document.getElementById('drawerGridStepXVal');
+  const drawerGridStepYSlider = document.getElementById('drawerGridStepYSlider');
+  const drawerGridStepYVal = document.getElementById('drawerGridStepYVal');
+  const drawerGridStyleBtns = Array.from(document.querySelectorAll('.drawer-grid-style-btn'));
+  const drawerGridThickSlider = document.getElementById('drawerGridThickSlider');
+  const drawerGridThickVal = document.getElementById('drawerGridThickVal');
+  const drawerDockPin = document.getElementById('drawerDockPin');
+  const drawerDockBlur = document.getElementById('drawerDockBlur');
+  const themePresetBtns = Array.from(document.querySelectorAll('.theme-preset-btn'));
+  const themeDockColor = document.getElementById('themeDockColor');
+  const themeDockHex = document.getElementById('themeDockHex');
+  const themeGridColor = document.getElementById('themeGridColor');
+  const themeGridHex = document.getElementById('themeGridHex');
+  const themeBgColor = document.getElementById('themeBgColor');
+  const themeBgHex = document.getElementById('themeBgHex');
+
+  const gridCanvas = document.getElementById('grid');
+  const gridCtx = gridCanvas.getContext('2d');
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  const cursorCanvas = document.getElementById('cursor-layer');
+  const cursorCtx = cursorCanvas.getContext('2d');
+  const cursorDebug = document.getElementById('cursor-debug');
+  const selectionBar = document.getElementById('selectionBar');
+  const selDeleteBtn = document.getElementById('selDeleteBtn');
+  const selLayerDownBtn = document.getElementById('selLayerDownBtn');
+  const selLayerUpBtn = document.getElementById('selLayerUpBtn');
+  const shapePrompt = document.getElementById('shapePrompt');
+  const dock = document.getElementById('dock');
+  const fabDock = document.getElementById('fabDock');
+  const slidesDock = document.getElementById('slidesDock');
+  const overlay = document.getElementById('overlay');
+  const preview = document.getElementById('preview');
+  const quickSlide3d = document.getElementById('quickSlide3d');
+  const quickSlideStage = document.getElementById('quickSlideStage');
+  const slidesUi = document.getElementById('slidesUi');
+  const slidesOverlay = document.getElementById('slidesOverlay');
+  const slidesClose = document.getElementById('slidesClose');
+  const slidesCarousel = document.getElementById('slidesCarousel');
+  const slidesStage = document.getElementById('slidesStage');
+  const slidesAddFab = document.getElementById('slidesAddFab');
+  const slidesDelete = document.getElementById('slidesDelete');
+  const slidesCount = document.getElementById('slidesCount');
+
+  const cursorBtn = document.getElementById('cursorBtn');
+  const penBtn = document.getElementById('penBtn');
+  const eraserBtn = document.getElementById('eraserBtn');
+  const shapesBtn = document.getElementById('shapesBtn');
+  const shapeChoiceBtns = Array.from(document.querySelectorAll('.shape-choice-btn'));
+  const undoBtn = document.getElementById('undoBtn');
+  const redoBtn = document.getElementById('redoBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const sizeSlider = document.getElementById('sizeSlider');
+  const sizeValue = document.getElementById('sizeValue');
+  const colorsEl = document.getElementById('colors');
+  const customBtn = document.getElementById('customBtn');
+  const colorModal = document.getElementById('colorModal');
+  const cmBackdrop = document.getElementById('cmBackdrop');
+  const cpArea = document.getElementById('cpArea');
+  const cpHue = document.getElementById('cpHue');
+  const cpAreaDot = document.getElementById('cpAreaDot');
+  const cpHueDot = document.getElementById('cpHueDot');
+  const cpPreview = document.getElementById('cpPreview');
+  const cpHex = document.getElementById('cpHex');
+  const cpSave = document.getElementById('cpSave');
+  const cpCancel = document.getElementById('cpCancel');
+
+  const fsBtn = document.getElementById('fsBtn');
+  const boardSettingsBtn = document.getElementById('boardSettingsBtn');
+  const slidesBtn = document.getElementById('slidesBtn');
+  const forgetBtn = document.getElementById('forgetBtn');
+  const confirmModal = document.getElementById('confirmModal');
+  const confirmBackdrop = document.getElementById('confirmBackdrop');
+  const confirmCancel = document.getElementById('confirmCancel');
+  const confirmOk = document.getElementById('confirmOk');
+  const confirmTitle = document.getElementById('confirmTitle');
+  const confirmSub = document.getElementById('confirmSub');
+
+  const TOOL_BUTTONS = {
+    pen: penBtn,
+    eraser: eraserBtn,
+    shapes: shapesBtn
+  };
+
+  const MAX_SIZE = 70;
+  const MAX_UNDO = 100;
+  let gridStepX = 25;
+  let gridStepY = 25;
+  let gridStyle = 'lines';
+  let gridThickness = 1;
+  let gridAlpha = 0.08;
+  let gridEnabled = true;
+  let dockPinned = true;
+  let dockBlur = true;
+  let themeName = 'light';
+  let gridColor = '#121216';
+  let dockBg = 'rgba(255, 255, 255, 0.6)';
+  let dockSolid = '#f2f2f4';
+  let smoothTau = 0.015;
+
+  let boardSettingsDrawerOpen = false;
+  let tool = 'pen';
+  let shapeType = 'square';
+  let shapeSelected = false;
+  let shapePlacingActive = false;
+  let penColor = '#1a1a1a';
+
+  let penSize = 3;
+  let eraserSize = 28;
+
+  let strokes = [];
+  let undoStack = [];
+  let redoStack = [];
+  let current = null;
+
+  let selectedStrokes = new Set();
+  let selDrag = null;
+
+  let slides = [];
+  let activeSlideIndex = 0;
+  let slidesOpen = false;
+  let slidesExitTimer = 0;
+
+  let drawing = false;
+  let activePointerId = null;
+  let lastPointerPos = { x: 0, y: 0 };
+
+  let settingsOpen = false;
+  let settingsTool = null;
+  let lastClickedTool = 'pen';
+
+  let previewHideTimer = null;
+  let dockFinalTop = null;
+  let dockHideTimer = 0;
+  let dockAnim = null;
+
+  const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+  function updateSliderVisual(slider) {
+    const min = +slider.min;
+    const max = +slider.max;
+    const v = +slider.value;
+    const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
+    slider.style.setProperty('--fill', pct + '%');
+  }
+
+  function syncDrawerUI() {
+    drawerGridToggle.setAttribute('aria-checked', gridEnabled ? 'true' : 'false');
+
+    drawerGridStepYSlider.disabled = !gridEnabled;
+    drawerGridStepXSlider.disabled = !gridEnabled;
+    drawerGridThickSlider.disabled = !gridEnabled;
+    drawerGridAlphaSlider.disabled = !gridEnabled;
+    drawerGridStyleBtns.forEach(btn => { btn.disabled = !gridEnabled; });
+
+    drawerGridStepYSlider.value = gridStepY;
+    drawerGridStepYVal.textContent = gridStepY + ' px';
+    updateSliderVisual(drawerGridStepYSlider);
+
+    drawerGridStepXSlider.value = gridStepX;
+    drawerGridStepXVal.textContent = gridStepX + ' px';
+    updateSliderVisual(drawerGridStepXSlider);
+
+    drawerGridStyleBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.style === gridStyle);
+    });
+
+    drawerGridThickSlider.value = gridThickness;
+    drawerGridThickVal.textContent = gridThickness + ' px';
+    updateSliderVisual(drawerGridThickSlider);
+
+    const alphaPct = Math.round(gridAlpha * 100);
+    drawerGridAlphaSlider.value = alphaPct;
+    drawerGridAlphaVal.textContent = alphaPct + '%';
+    updateSliderVisual(drawerGridAlphaSlider);
+
+    const smoothMs = Math.round(smoothTau * 1000);
+    drawerSmoothSlider.value = smoothMs;
+    drawerSmoothVal.textContent = smoothMs + ' ms';
+    updateSliderVisual(drawerSmoothSlider);
+
+    drawerDockPin.setAttribute('aria-checked', dockPinned ? 'true' : 'false');
+    drawerDockBlur.setAttribute('aria-checked', dockBlur ? 'true' : 'false');
+
+    themePresetBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.theme === themeName);
+    });
+
+    themeDockColor.value = dockSolid;
+    themeGridColor.value = gridColor;
+    themeBgColor.value = boardBg;
+    themeDockHex.textContent = dockSolid.toUpperCase();
+    themeGridHex.textContent = gridColor.toUpperCase();
+    themeBgHex.textContent = boardBg.toUpperCase();
+
+    drawerBgColorsEl.querySelectorAll('.drawer-swatch').forEach(btn => {
+      if (btn.dataset.color) {
+        btn.classList.toggle('active', btn.dataset.color.toLowerCase() === boardBg.toLowerCase());
+      }
+    });
+  }
+
+  const BOARD_BG_COLORS = [
+    '#ffffff', '#f7f5f0', '#fbf0e6', '#eef3f6', '#e8f5ec', '#26262b'
+  ];
+  let boardBg = '#ffffff';
+
+  /* ---------- Темы: док, сетка, фон ---------- */
+  const THEMES = {
+    light: { bg: '#ffffff', grid: '#121216', dockBg: 'rgba(255, 255, 255, 0.6)', dockSolid: '#f2f2f4' },
+    gray: { bg: '#e4e5e8', grid: '#3a3b40', dockBg: 'rgba(250, 250, 252, 0.62)', dockSolid: '#e2e3e6' },
+    dark: { bg: '#26262b', grid: '#ffffff', dockBg: 'rgba(24, 24, 28, 0.62)', dockSolid: '#1c1c21' }
+  };
+
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+    if (!m) return { r: 0, g: 0, b: 0 };
+    const n = parseInt(m[1], 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function hexToRgba(hex, a) {
+    const c = hexToRgb(hex);
+    return `rgba(${c.r}, ${c.g}, ${c.b}, ${a})`;
+  }
+
+  function inkForHex(hex) {
+    const c = hexToRgb(hex);
+    const lum = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
+    return lum > 0.55 ? '#1a1a1a' : '#ffffff';
+  }
+
+  function applyTheme() {
+    sceneEl.style.backgroundColor = boardBg;
+    const ink = inkForHex(dockSolid);
+    const isDarkDock = ink === '#ffffff';
+    const rs = document.documentElement.style;
+    rs.setProperty('--dock-bg', dockBg);
+    rs.setProperty('--dock-bg-solid', dockSolid);
+    rs.setProperty('--dock-border', isDarkDock ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)');
+    rs.setProperty('--dock-ink', ink);
+    rs.setProperty('--dock-btn-bg', isDarkDock ? '#2e2e33' : '#ffffff');
+    rs.setProperty('--dock-active-bg', isDarkDock ? '#f5f5f7' : '#1a1a1a');
+    rs.setProperty('--dock-active-ink', isDarkDock ? '#111114' : '#ffffff');
+    drawGrid();
+  }
+
+  function applyDockSettings() {
+    document.body.classList.toggle('dock-unpinned', !dockPinned);
+    document.body.classList.toggle('dock-blur-off', !dockBlur);
+  }
+
+  function setTheme(name) {
+    if (!THEMES[name] && name !== 'custom') return;
+    themeName = name;
+    if (name !== 'custom') {
+      const t = THEMES[name];
+      boardBg = t.bg;
+      gridColor = t.grid;
+      dockBg = t.dockBg;
+      dockSolid = t.dockSolid;
+    }
+    applyTheme();
+    syncDrawerUI();
+  }
+
+  function buildDrawerBgSwatches() {
+    drawerBgColorsEl.textContent = '';
+    BOARD_BG_COLORS.forEach(color => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'drawer-swatch';
+      btn.dataset.color = color;
+      btn.style.background = color;
+      btn.title = color.toUpperCase();
+      btn.setAttribute('aria-label', 'Фон ' + color.toUpperCase());
+      btn.addEventListener('click', () => {
+        boardBg = color;
+        if (themeName === 'custom' || !THEMES[themeName] || THEMES[themeName].bg.toLowerCase() !== color.toLowerCase()) {
+          themeName = 'custom';
+        }
+        applyTheme();
+        syncDrawerUI();
+      });
+      drawerBgColorsEl.appendChild(btn);
+    });
+  }
+
+  function openBoardSettingsDrawer() {
+    if (boardSettingsDrawerOpen) return;
+    finalizeIfDrawing();
+    setShapePlacing(false);
+    clearSelection();
+    if (settingsOpen) closeSettings();
+    boardSettingsDrawerOpen = true;
+    document.body.classList.add('board-settings-open');
+    syncDrawerUI();
+    setTimeout(resizeCanvas, 60);
+    setTimeout(resizeCanvas, 440);
+  }
+
+  function closeBoardSettingsDrawer() {
+    if (!boardSettingsDrawerOpen) return;
+    boardSettingsDrawerOpen = false;
+    document.body.classList.remove('board-settings-open');
+    setTimeout(resizeCanvas, 60);
+    setTimeout(resizeCanvas, 440);
+  }
+
+  drawerCloseBtn.addEventListener('click', closeBoardSettingsDrawer);
+
+  sceneEl.addEventListener('click', () => {
+    if (boardSettingsDrawerOpen) {
+      closeBoardSettingsDrawer();
+    }
+  });
+
+  drawerGridToggle.addEventListener('click', () => {
+    gridEnabled = !gridEnabled;
+    gridCanvas.style.display = gridEnabled ? 'block' : 'none';
+    syncDrawerUI();
+  });
+
+  drawerGridStepYSlider.addEventListener('input', () => {
+    gridStepY = +drawerGridStepYSlider.value;
+    syncDrawerUI();
+    drawGrid();
+  });
+
+  drawerGridStepXSlider.addEventListener('input', () => {
+    gridStepX = +drawerGridStepXSlider.value;
+    syncDrawerUI();
+    drawGrid();
+  });
+
+  drawerGridStyleBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      gridStyle = btn.dataset.style === 'dots' ? 'dots' : 'lines';
+      syncDrawerUI();
+      drawGrid();
+    });
+  });
+
+  drawerGridThickSlider.addEventListener('input', () => {
+    gridThickness = +drawerGridThickSlider.value;
+    syncDrawerUI();
+    drawGrid();
+  });
+
+  drawerGridAlphaSlider.addEventListener('input', () => {
+    gridAlpha = (+drawerGridAlphaSlider.value) / 100;
+    syncDrawerUI();
+    drawGrid();
+  });
+
+  drawerSmoothSlider.addEventListener('input', () => {
+    smoothTau = (+drawerSmoothSlider.value) / 1000;
+    syncDrawerUI();
+  });
+
+  /* ---------- Пункты панели настроек (аккордеон) ---------- */
+  document.querySelectorAll('.drawer-section-head').forEach(head => {
+    head.addEventListener('click', () => {
+      const sec = head.closest('.drawer-section');
+      const wasOpen = sec.classList.contains('open');
+      document.querySelectorAll('.drawer-section.open').forEach(s => {
+        s.classList.remove('open');
+        const h = s.querySelector('.drawer-section-head');
+        if (h) h.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        sec.classList.add('open');
+        head.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+
+  /* ---------- Док: прикрепить / размытие ---------- */
+  drawerDockPin.addEventListener('click', () => {
+    dockPinned = !dockPinned;
+    applyDockSettings();
+    syncDrawerUI();
+  });
+
+  drawerDockBlur.addEventListener('click', () => {
+    dockBlur = !dockBlur;
+    applyDockSettings();
+    syncDrawerUI();
+  });
+
+  /* ---------- Тема ---------- */
+  themePresetBtns.forEach(btn => {
+    btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+  });
+
+  themeDockColor.addEventListener('input', () => {
+    themeName = 'custom';
+    dockSolid = themeDockColor.value;
+    dockBg = hexToRgba(dockSolid, 0.62);
+    applyTheme();
+    syncDrawerUI();
+  });
+
+  themeGridColor.addEventListener('input', () => {
+    themeName = 'custom';
+    gridColor = themeGridColor.value;
+    applyTheme();
+    syncDrawerUI();
+  });
+
+  themeBgColor.addEventListener('input', () => {
+    themeName = 'custom';
+    boardBg = themeBgColor.value;
+    applyTheme();
+    syncDrawerUI();
+  });
+
+  applyTheme();
+  applyDockSettings();
+
+  function updateShapePromptText() {
+    const names = { square: 'квадрат', circle: 'круг', arrow: 'стрелу' };
+    const n = names[shapeType] || 'фигуру';
+    shapePrompt.textContent = `Чтобы начертить ${n}, зажмите стилус на нужной позиции фигуры и отведите от неё — так задаются и размер, и поворот`;
+  }
+
+  function setShapePlacing(active) {
+    shapePlacingActive = !!active;
+    document.body.classList.toggle('shape-placing-mode', shapePlacingActive);
+    if (shapePlacingActive) {
+      updateShapePromptText();
+      canvas.style.cursor = 'crosshair';
+    } else if (tool === 'shapes') {
+      canvas.style.cursor = 'default';
+    }
+  }
+
+  function updateCursorDebug(extra = '') {
+    if (tool !== 'cursor') return;
+    const count = strokes.length;
+    const modeName = selDrag
+      ? (selDrag.mode === 'box' ? 'рамка' : 'перенос')
+      : 'рука';
+    cursorDebug.textContent = `Курсор: объектов ${count} | выделено ${selectedStrokes.size} | ${modeName}${extra ? ' (' + extra + ')' : ''}`;
+  }
+
+  function cloneStroke(s) {
+    const copy = {
+      kind: s.kind,
+      color: s.color,
+      size: s.size
+    };
+    if (s.kind === 'shape') {
+      copy.shapeType = s.shapeType;
+      copy.origin = { x: s.origin.x, y: s.origin.y };
+      copy.end = { x: s.end.x, y: s.end.y };
+    } else {
+      copy.points = s.points.map(p => ({ x: p.x, y: p.y }));
+    }
+    return copy;
+  }
+
+  function cloneStrokesArray(arr) {
+    return arr.map(cloneStroke);
+  }
+
+  function applyStrokeStyle(s, c) {
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    if (s.kind === 'eraser') {
+      c.globalCompositeOperation = 'destination-out';
+      c.globalAlpha = 1;
+      c.strokeStyle = 'rgba(0,0,0,1)';
+      c.fillStyle = 'rgba(0,0,0,1)';
+    } else {
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      c.strokeStyle = s.color;
+      c.fillStyle = s.color;
+    }
+    c.lineWidth = s.size;
+  }
+
+  function buildPath(c, s) {
+    const pts = s.points;
+    const n = pts.length;
+    c.beginPath();
+    if (n === 1) {
+      const p = pts[0];
+      c.arc(p.x, p.y, s.size / 2, 0, Math.PI * 2);
+      return;
+    }
+    c.moveTo(pts[0].x, pts[0].y);
+    if (n === 2) {
+      c.lineTo(pts[1].x, pts[1].y);
+      return;
+    }
+    const m0 = mid(pts[0], pts[1]);
+    c.lineTo(m0.x, m0.y);
+    for (let i = 1; i < n - 1; i++) {
+      const m = mid(pts[i], pts[i + 1]);
+      c.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y);
+    }
+    c.lineTo(pts[n - 1].x, pts[n - 1].y);
+  }
+
+  function getShapeGeometry(s) {
+    const ox = s.origin.x;
+    const oy = s.origin.y;
+    const dx = s.end.x - ox;
+    const dy = s.end.y - oy;
+    const dist = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    return { ox, oy, dx, dy, dist, angle };
+  }
+
+  function renderShape(s, c) {
+    applyStrokeStyle(s, c);
+    const { ox, oy, dist, angle } = getShapeGeometry(s);
+    if (dist < 0.5) {
+      c.beginPath();
+      c.arc(ox, oy, s.size / 2, 0, Math.PI * 2);
+      c.fill();
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      return;
+    }
+
+    c.save();
+    c.translate(ox, oy);
+    c.rotate(angle);
+
+    if (s.shapeType === 'square') {
+      const side = dist;
+      c.beginPath();
+      c.rect(0, -side / 2, side, side);
+      c.stroke();
+    } else if (s.shapeType === 'circle') {
+      const r = dist / 2;
+      c.beginPath();
+      c.arc(r, 0, r, 0, Math.PI * 2);
+      c.stroke();
+    } else {
+      const headLen = Math.min(dist * 0.35, Math.max(12, s.size * 3.4));
+      const headAngle = Math.PI / 6;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(dist, 0);
+      c.moveTo(dist - headLen * Math.cos(headAngle), -headLen * Math.sin(headAngle));
+      c.lineTo(dist, 0);
+      c.lineTo(dist - headLen * Math.cos(headAngle), headLen * Math.sin(headAngle));
+      c.stroke();
+    }
+
+    c.restore();
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+  }
+
+  function renderStroke(s, targetCtx = ctx) {
+    if (s.kind === 'shape') {
+      renderShape(s, targetCtx);
+      return;
+    }
+    applyStrokeStyle(s, targetCtx);
+    buildPath(targetCtx, s);
+    if (s.points.length === 1) targetCtx.fill();
+    else targetCtx.stroke();
+    targetCtx.globalCompositeOperation = 'source-over';
+    targetCtx.globalAlpha = 1;
+  }
+
+  function clearLayer(c, cv) {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.restore();
+  }
+
+  function redrawAll() {
+    clearLayer(ctx, canvas);
+    for (const s of strokes) renderStroke(s, ctx);
+    if (current) renderStroke(current, ctx);
+    renderSelectionOverlay();
+    updateCursorDebug();
+  }
+
+  /* ---------- Выделение, слои и перетаскивание объектов ---------- */
+  function isSelectable(s) {
+    return s && (s.kind === 'pen' || s.kind === 'shape');
+  }
+
+  function getStrokeBounds(s) {
+    if (s.kind === 'shape') {
+      const { ox, oy, dist, angle } = getShapeGeometry(s);
+      const pts = [];
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const toWorld = (lx, ly) => ({
+        x: ox + lx * cos - ly * sin,
+        y: oy + lx * sin + ly * cos
+      });
+      if (s.shapeType === 'square') {
+        const side = dist;
+        pts.push(toWorld(0, -side / 2), toWorld(side, -side / 2), toWorld(side, side / 2), toWorld(0, side / 2));
+      } else if (s.shapeType === 'circle') {
+        const r = dist / 2;
+        pts.push(toWorld(0, -r), toWorld(dist, -r), toWorld(dist, r), toWorld(0, r));
+      } else {
+        pts.push(toWorld(0, 0), toWorld(dist, 0));
+      }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const pad = Math.max(s.size / 2, 6);
+      return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
+    }
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of s.points) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+    if (!isFinite(minX)) return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+    const pad = Math.max(s.size / 2, 6);
+    return {
+      minX: minX - pad,
+      minY: minY - pad,
+      maxX: maxX + pad,
+      maxY: maxY + pad
+    };
+  }
+
+  function getSelectionBox() {
+    pruneSelection();
+    if (!selectedStrokes.size) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    selectedStrokes.forEach(s => {
+      const b = getStrokeBounds(s);
+      if (b.minX < minX) minX = b.minX;
+      if (b.minY < minY) minY = b.minY;
+      if (b.maxX > maxX) maxX = b.maxX;
+      if (b.maxY > maxY) maxY = b.maxY;
+    });
+    if (!isFinite(minX)) return null;
+    return {
+      minX: minX - 4,
+      minY: minY - 4,
+      maxX: maxX + 4,
+      maxY: maxY + 4
+    };
+  }
+
+  function hitTestPenStroke(s, p) {
+    if (!isSelectable(s)) return false;
+    const b = getStrokeBounds(s);
+    const pad = 16;
+    return p.x >= b.minX - pad && p.x <= b.maxX + pad &&
+           p.y >= b.minY - pad && p.y <= b.maxY + pad;
+  }
+
+  function findPenStrokeAt(p) {
+    for (let i = strokes.length - 1; i >= 0; i--) {
+      if (hitTestPenStroke(strokes[i], p)) return strokes[i];
+    }
+    return null;
+  }
+
+  function strokeIntersectsBox(s, x1, y1, x2, y2) {
+    if (!isSelectable(s)) return false;
+    const rx1 = Math.min(x1, x2);
+    const rx2 = Math.max(x1, x2);
+    const ry1 = Math.min(y1, y2);
+    const ry2 = Math.max(y1, y2);
+    const b = getStrokeBounds(s);
+    return !(b.maxX < rx1 || b.minX > rx2 || b.maxY < ry1 || b.minY > ry2);
+  }
+
+  function pruneSelection() {
+    for (const s of Array.from(selectedStrokes)) {
+      if (!strokes.includes(s) || !isSelectable(s)) selectedStrokes.delete(s);
+    }
+  }
+
+  function syncSelectionBar() {
+    pruneSelection();
+    const isDraggingMove = selDrag && selDrag.mode === 'move';
+    if (tool !== 'cursor' || slidesOpen || boardSettingsDrawerOpen || isDraggingMove || !selectedStrokes.size) {
+      selectionBar.classList.remove('visible');
+      selectionBar.style.transform = 'translate3d(-9999px, -9999px, 0) scale(0.92)';
+      return;
+    }
+
+    const box = getSelectionBox();
+    if (!box) {
+      selectionBar.classList.remove('visible');
+      return;
+    }
+
+    const indices = [];
+    selectedStrokes.forEach(s => {
+      const idx = strokes.indexOf(s);
+      if (idx !== -1) indices.push(idx);
+    });
+    const minIdx = Math.min(...indices);
+    const maxIdx = Math.max(...indices);
+    selLayerDownBtn.disabled = minIdx <= 0;
+    selLayerUpBtn.disabled = maxIdx >= strokes.length - 1;
+
+    selectionBar.classList.add('visible');
+    selectionBar.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+    const barRect = selectionBar.getBoundingClientRect();
+    const centerX = (box.minX + box.maxX) / 2;
+    let x = centerX - barRect.width / 2;
+    let y = box.minY - barRect.height - 10;
+
+    const pad = 10;
+    x = Math.max(pad, Math.min(window.innerWidth - barRect.width - pad, x));
+    if (y < pad) {
+      y = Math.min(window.innerHeight - barRect.height - pad, box.maxY + 10);
+    }
+
+    selectionBar.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) scale(1)`;
+  }
+
+  function clearSelection() {
+    selectedStrokes.clear();
+    selDrag = null;
+    syncSelectionBar();
+    if (tool === 'cursor') {
+      canvas.style.cursor = 'default';
+      renderSelectionOverlay();
+      updateCursorDebug();
+    }
+  }
+
+  function renderSelectionOverlay() {
+    clearLayer(cursorCtx, cursorCanvas);
+    if (tool !== 'cursor') {
+      syncSelectionBar();
+      return;
+    }
+    pruneSelection();
+
+    const box = getSelectionBox();
+    if (box) {
+      cursorCtx.save();
+      cursorCtx.strokeStyle = '#1a1a1a';
+      cursorCtx.lineWidth = 2.5;
+      cursorCtx.setLineDash([6, 4]);
+      cursorCtx.strokeRect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY);
+      cursorCtx.restore();
+    }
+
+    if (selDrag && selDrag.mode === 'box') {
+      const x = Math.min(selDrag.startX, selDrag.curX);
+      const y = Math.min(selDrag.startY, selDrag.curY);
+      const w = Math.abs(selDrag.curX - selDrag.startX);
+      const h = Math.abs(selDrag.curY - selDrag.startY);
+      cursorCtx.save();
+      cursorCtx.fillStyle = 'rgba(26, 26, 26, 0.1)';
+      cursorCtx.fillRect(x, y, w, h);
+      cursorCtx.strokeStyle = '#1a1a1a';
+      cursorCtx.lineWidth = 2;
+      cursorCtx.setLineDash([5, 3]);
+      cursorCtx.strokeRect(x, y, w, h);
+      cursorCtx.restore();
+    }
+
+    syncSelectionBar();
+  }
+
+  function updateCursorStyle(p) {
+    if (tool !== 'cursor' || drawing || selDrag) return;
+    const hit = findPenStrokeAt(p);
+    if (hit && selectedStrokes.has(hit)) canvas.style.cursor = 'move';
+    else if (hit) canvas.style.cursor = 'pointer';
+    else canvas.style.cursor = 'default';
+  }
+
+  function deleteSelectedStrokes() {
+    pruneSelection();
+    if (!selectedStrokes.size) return;
+    pushUndo();
+    strokes = strokes.filter(s => !selectedStrokes.has(s));
+    selectedStrokes.clear();
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  function shiftSelectedLayer(delta) {
+    pruneSelection();
+    if (!selectedStrokes.size || !delta) return;
+
+    const indexed = strokes.map((s, idx) => ({ s, idx }));
+    const canMove = delta > 0
+      ? indexed.some(item => selectedStrokes.has(item.s) && item.idx < strokes.length - 1)
+      : indexed.some(item => selectedStrokes.has(item.s) && item.idx > 0);
+    if (!canMove) return;
+
+    pushUndo();
+    const next = strokes.slice();
+    if (delta > 0) {
+      for (let i = next.length - 2; i >= 0; i--) {
+        if (selectedStrokes.has(next[i]) && !selectedStrokes.has(next[i + 1])) {
+          const tmp = next[i];
+          next[i] = next[i + 1];
+          next[i + 1] = tmp;
+        }
+      }
+    } else {
+      for (let i = 1; i < next.length; i++) {
+        if (selectedStrokes.has(next[i]) && !selectedStrokes.has(next[i - 1])) {
+          const tmp = next[i];
+          next[i] = next[i - 1];
+          next[i - 1] = tmp;
+        }
+      }
+    }
+    strokes = next;
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  selDeleteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    deleteSelectedStrokes();
+  });
+
+  selLayerDownBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    shiftSelectedLayer(-1);
+  });
+
+  selLayerUpBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    shiftSelectedLayer(1);
+  });
+
+  function snapshotObject(s) {
+    if (s.kind === 'shape') {
+      return {
+        origin: { x: s.origin.x, y: s.origin.y },
+        end: { x: s.end.x, y: s.end.y }
+      };
+    }
+    return s.points.map(pt => ({ x: pt.x, y: pt.y }));
+  }
+
+  function applyObjectDelta(s, snap, dx, dy) {
+    if (s.kind === 'shape') {
+      s.origin = { x: snap.origin.x + dx, y: snap.origin.y + dy };
+      s.end = { x: snap.end.x + dx, y: snap.end.y + dy };
+    } else {
+      s.points = snap.map(pt => ({ x: pt.x + dx, y: pt.y + dy }));
+    }
+  }
+
+  function onWindowPointerMove(e) {
+    if (!selDrag) return;
+    const x = e.clientX;
+    const y = e.clientY;
+    selDrag.curX = x;
+    selDrag.curY = y;
+
+    if (selDrag.mode === 'box') {
+      const next = new Set(selDrag.base);
+      for (const s of strokes) {
+        if (strokeIntersectsBox(s, selDrag.startX, selDrag.startY, x, y)) {
+          next.add(s);
+        }
+      }
+      selectedStrokes = next;
+      renderSelectionOverlay();
+      updateCursorDebug('выделяем');
+    } else if (selDrag.mode === 'move') {
+      const dx = x - selDrag.startX;
+      const dy = y - selDrag.startY;
+      if (!selDrag.moved && Math.hypot(dx, dy) > 1) {
+        pushUndo();
+        selDrag.moved = true;
+        syncSelectionBar();
+      }
+      if (selDrag.moved) {
+        selDrag.snapshots.forEach((snap, s) => {
+          applyObjectDelta(s, snap, dx, dy);
+        });
+        redrawAll();
+      }
+    }
+  }
+
+  function onWindowPointerUp(e) {
+    if (!selDrag) return;
+    if (selDrag.pointerId !== undefined) {
+      try { canvas.releasePointerCapture(selDrag.pointerId); } catch (err) {}
+    }
+    window.removeEventListener('pointermove', onWindowPointerMove);
+    window.removeEventListener('pointerup', onWindowPointerUp);
+    window.removeEventListener('pointercancel', onWindowPointerUp);
+
+    const wasMoved = selDrag.mode === 'move' && selDrag.moved;
+    selDrag = null;
+
+    if (wasMoved) {
+      redoStack = [];
+      persistActiveSlide();
+      updateHistoryButtons();
+    }
+    redrawAll();
+    if (e && e.clientX !== undefined) updateCursorStyle({ x: e.clientX, y: e.clientY });
+    else canvas.style.cursor = 'default';
+  }
+
+  /* ---------- Сетка ---------- */
+  function drawGrid() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = sceneEl.getBoundingClientRect();
+    const w = Math.max(1, rect.width || window.innerWidth);
+    const h = Math.max(1, rect.height || window.innerHeight);
+    const W = Math.round(w * dpr);
+    const H = Math.round(h * dpr);
+
+    if (gridCanvas.width !== W) gridCanvas.width = W;
+    if (gridCanvas.height !== H) gridCanvas.height = H;
+    gridCanvas.style.width = w + 'px';
+    gridCanvas.style.height = h + 'px';
+
+    gridCtx.setTransform(1, 0, 0, 1, 0, 0);
+    gridCtx.clearRect(0, 0, W, H);
+
+    gridCtx.fillStyle = hexToRgba(gridColor, gridAlpha);
+
+    if (gridStyle === 'dots') {
+      const r = Math.max(1, gridThickness * dpr * 0.8);
+      gridCtx.beginPath();
+      for (let x = 0; x <= w + 0.5; x += gridStepX) {
+        const px = Math.round(x * dpr);
+        for (let y = 0; y <= h + 0.5; y += gridStepY) {
+          const py = Math.round(y * dpr);
+          gridCtx.moveTo(px + r, py);
+          gridCtx.arc(px, py, r, 0, Math.PI * 2);
+        }
+      }
+      gridCtx.fill();
+    } else {
+      const lineW = Math.max(1, Math.round(gridThickness * dpr));
+      for (let x = 0; x <= w + 0.5; x += gridStepX) {
+        const px = Math.round(x * dpr);
+        gridCtx.fillRect(px, 0, lineW, H);
+      }
+      for (let y = 0; y <= h + 0.5; y += gridStepY) {
+        const py = Math.round(y * dpr);
+        gridCtx.fillRect(0, py, W, lineW);
+      }
+    }
+  }
+
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = sceneEl.getBoundingClientRect();
+    const w = Math.max(1, rect.width || window.innerWidth);
+    const h = Math.max(1, rect.height || window.innerHeight);
+
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    cursorCanvas.width = Math.floor(w * dpr);
+    cursorCanvas.height = Math.floor(h * dpr);
+    cursorCanvas.style.width = w + 'px';
+    cursorCanvas.style.height = h + 'px';
+    cursorCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    drawGrid();
+    redrawAll();
+  }
+
+  function clearRing() {
+    if (tool === 'cursor') {
+      renderSelectionOverlay();
+      return;
+    }
+    clearLayer(cursorCtx, cursorCanvas);
+  }
+
+  function drawRing(p) {
+    clearLayer(cursorCtx, cursorCanvas);
+    if (tool !== 'eraser') return;
+    const r = eraserSize / 2;
+    cursorCtx.beginPath();
+    cursorCtx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    cursorCtx.strokeStyle = 'rgba(255,255,255,0.9)';
+    cursorCtx.lineWidth = 3;
+    cursorCtx.stroke();
+    cursorCtx.strokeStyle = 'rgba(0,0,0,0.55)';
+    cursorCtx.lineWidth = 1.5;
+    cursorCtx.stroke();
+  }
+
+  const pointerPos = (e) => {
+    const rect = sceneEl.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  let smX = null, smY = null, smT = 0;
+  const MIN_DIST_SQ = 2.25;
+  const MAX_LAG = 6;
+
+  function resetSmoothing(p, t) {
+    smX = p.x; smY = p.y;
+    smT = (t !== undefined && isFinite(t)) ? t : performance.now();
+  }
+
+  function smoothInput(p, t) {
+    if (t === undefined || !isFinite(t)) t = performance.now();
+    if (smX === null) {
+      smX = p.x; smY = p.y; smT = t;
+      return { x: smX, y: smY };
+    }
+    const rawDt = t - smT;
+    const dt = (rawDt > 0 && rawDt < 1000) ? rawDt / 1000 : 0.016;
+    const a = smoothTau > 0 ? (1 - Math.exp(-dt / smoothTau)) : 1;
+    smX += (p.x - smX) * a;
+    smY += (p.y - smY) * a;
+    smT = t;
+
+    const dx = p.x - smX, dy = p.y - smY;
+    const d = Math.hypot(dx, dy);
+    if (d > MAX_LAG) {
+      smX = p.x - dx / d * MAX_LAG;
+      smY = p.y - dy / d * MAX_LAG;
+    }
+    return { x: smX, y: smY };
+  }
+
+  let liveSnap = document.createElement('canvas');
+  let liveRAF = 0;
+
+  function takeSnapshot() {
+    if (liveSnap.width !== canvas.width || liveSnap.height !== canvas.height) {
+      liveSnap.width = canvas.width;
+      liveSnap.height = canvas.height;
+    } else {
+      liveSnap.getContext('2d').clearRect(0, 0, liveSnap.width, liveSnap.height);
+    }
+    liveSnap.getContext('2d').drawImage(canvas, 0, 0);
+  }
+
+  function redrawLive() {
+    if (!current) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(liveSnap, 0, 0);
+    ctx.restore();
+    renderStroke(current, ctx);
+  }
+
+  function scheduleLiveRedraw() {
+    if (liveRAF) return;
+    liveRAF = requestAnimationFrame(() => {
+      liveRAF = 0;
+      if (drawing && current) redrawLive();
+    });
+  }
+
+  function cancelLiveRedraw() {
+    if (liveRAF) { cancelAnimationFrame(liveRAF); liveRAF = 0; }
+  }
+
+  function scheduleHideDock() {
+    clearTimeout(dockHideTimer);
+    dockHideTimer = setTimeout(() => {
+      if (drawing) {
+        dock.classList.add('hidden');
+        fabDock.classList.add('hidden');
+        slidesDock.classList.add('hidden');
+      }
+    }, 150);
+  }
+
+  function showDock() {
+    clearTimeout(dockHideTimer);
+    dock.classList.remove('hidden');
+    fabDock.classList.remove('hidden');
+    slidesDock.classList.remove('hidden');
+  }
+
+  function startStroke(e) {
+    if (boardSettingsDrawerOpen) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    const p = pointerPos(e);
+
+    if (tool === 'cursor') {
+      pruneSelection();
+      const hit = findPenStrokeAt(p);
+      if (hit) {
+        if (e.shiftKey) {
+          if (selectedStrokes.has(hit)) {
+            selectedStrokes.delete(hit);
+            renderSelectionOverlay();
+            updateCursorStyle(p);
+            updateCursorDebug();
+            return;
+          }
+          selectedStrokes.add(hit);
+        } else if (!selectedStrokes.has(hit)) {
+          selectedStrokes = new Set([hit]);
+        }
+        const snapshots = new Map();
+        selectedStrokes.forEach(s => {
+          snapshots.set(s, snapshotObject(s));
+        });
+        selDrag = {
+          mode: 'move',
+          startX: p.x,
+          startY: p.y,
+          curX: p.x,
+          curY: p.y,
+          snapshots,
+          moved: false
+        };
+        canvas.style.cursor = 'grabbing';
+        renderSelectionOverlay();
+        updateCursorDebug('тянем');
+      } else {
+        const base = e.shiftKey ? new Set(selectedStrokes) : new Set();
+        if (!e.shiftKey) selectedStrokes.clear();
+        selDrag = {
+          mode: 'box',
+          startX: p.x,
+          startY: p.y,
+          curX: p.x,
+          curY: p.y,
+          base
+        };
+        canvas.style.cursor = 'crosshair';
+        renderSelectionOverlay();
+        updateCursorDebug('рамка');
+      }
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      selDrag.pointerId = e.pointerId;
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+      window.addEventListener('pointercancel', onWindowPointerUp);
+      return;
+    }
+
+    if (tool === 'shapes') {
+      if (!shapeSelected) return;
+      if (activePointerId !== null) return;
+      activePointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      drawing = true;
+      current = {
+        kind: 'shape',
+        shapeType,
+        color: penColor,
+        size: penSize,
+        origin: { x: p.x, y: p.y },
+        end: { x: p.x, y: p.y }
+      };
+      lastPointerPos = p;
+      takeSnapshot();
+      redrawLive();
+      return;
+    }
+
+    if (activePointerId !== null) return;
+    activePointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    drawing = true;
+    scheduleHideDock();
+
+    resetSmoothing(p, e.timeStamp);
+    current = {
+      kind: tool === 'eraser' ? 'eraser' : 'pen',
+      color: penColor,
+      size: tool === 'eraser' ? eraserSize : penSize,
+      points: [{ x: p.x, y: p.y }]
+    };
+    lastPointerPos = p;
+    takeSnapshot();
+    redrawLive();
+    drawRing(p);
+  }
+
+  function extendStroke(e) {
+    if (boardSettingsDrawerOpen) return;
+    if (tool === 'cursor') return;
+    if (!drawing || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+
+    const p = pointerPos(e);
+    if (current && current.kind === 'shape') {
+      current.end = { x: p.x, y: p.y };
+      scheduleLiveRedraw();
+      lastPointerPos = p;
+      return;
+    }
+
+    let events = [];
+    try {
+      if (e.getCoalescedEvents) events = e.getCoalescedEvents();
+    } catch (err) { events = []; }
+    if (!events || !events.length) events = [e];
+
+    const pts = current.points;
+    for (const ev of events) {
+      const sp = smoothInput(pointerPos(ev), ev.timeStamp);
+      const last = pts[pts.length - 1];
+      const dx = sp.x - last.x, dy = sp.y - last.y;
+      if (dx * dx + dy * dy < MIN_DIST_SQ) continue;
+      pts.push(sp);
+    }
+    scheduleLiveRedraw();
+    lastPointerPos = p;
+    drawRing(p);
+  }
+
+  function finishStroke() {
+    if (!current) return;
+    cancelLiveRedraw();
+    redrawLive();
+    pushUndo();
+    strokes.push(current);
+    current = null;
+    redoStack = [];
+    persistActiveSlide();
+    updateHistoryButtons();
+  }
+
+  function endStroke(e) {
+    if (boardSettingsDrawerOpen) return;
+    if (tool === 'cursor') return;
+    if (!drawing) return;
+    if (activePointerId !== null && e && e.pointerId !== undefined &&
+        e.pointerId !== activePointerId) return;
+    drawing = false;
+    activePointerId = null;
+
+    if (current && current.kind === 'shape') {
+      if (e && e.type === 'pointerup') {
+        current.end = pointerPos(e);
+      }
+      finishStroke();
+      setShapePlacing(false);
+      showDock();
+      return;
+    }
+
+    if (current && e && e.type === 'pointerup') {
+      const p = pointerPos(e);
+      const last = current.points[current.points.length - 1];
+      const dx = p.x - last.x, dy = p.y - last.y;
+      if (dx * dx + dy * dy > 1) current.points.push({ x: p.x, y: p.y });
+    }
+
+    finishStroke();
+    showDock();
+    clearRing();
+  }
+
+  function finalizeIfDrawing() {
+    if (selDrag) {
+      onWindowPointerUp(null);
+    }
+    if (!drawing) return;
+    const wasShape = current && current.kind === 'shape';
+    drawing = false;
+    activePointerId = null;
+    finishStroke();
+    if (wasShape) {
+      setShapePlacing(false);
+    }
+    showDock();
+    clearRing();
+  }
+
+  function pushUndo() {
+    undoStack.push(cloneStrokesArray(strokes));
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(cloneStrokesArray(strokes));
+    strokes = undoStack.pop();
+    selectedStrokes.clear();
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(cloneStrokesArray(strokes));
+    strokes = redoStack.pop();
+    selectedStrokes.clear();
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  function clearBoard() {
+    if (!strokes.length) return;
+    pushUndo();
+    strokes = [];
+    selectedStrokes.clear();
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  function forgetAll() {
+    cancelLiveRedraw();
+    drawing = false;
+    activePointerId = null;
+    current = null;
+    strokes = [];
+    selectedStrokes.clear();
+    selDrag = null;
+    undoStack = [];
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+    clearRing();
+  }
+
+  function updateHistoryButtons() {
+    undoBtn.disabled = !undoStack.length;
+    redoBtn.disabled = !redoStack.length;
+    clearBtn.disabled = !strokes.length;
+    forgetBtn.disabled = !strokes.length && !undoStack.length && !redoStack.length;
+  }
+
+  function positionPreview(topPx) {
+    const top = (typeof topPx === 'number')
+      ? topPx
+      : (dockFinalTop !== null ? dockFinalTop : dock.getBoundingClientRect().top);
+    preview.style.bottom = (window.innerHeight - top + 10) + 'px';
+  }
+
+  function syncPreviewHorizontal() {
+    const rect = dock.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    preview.style.left = Math.round(centerX) + 'px';
+    preview.style.transform = 'translateX(-50%) scale(' + (preview.classList.contains('visible') ? '1' : '0.5') + ')';
+  }
+
+  function showPreview() {
+    if (!settingsOpen || !settingsTool) return;
+    const isPen = settingsTool === 'pen' || settingsTool === 'shapes';
+    const size = isPen ? penSize : eraserSize;
+    const d = Math.max(size, 10);
+    preview.style.width = d + 'px';
+    preview.style.height = d + 'px';
+    preview.style.background = 'transparent';
+    preview.style.borderRadius = '50%';
+    if (isPen) {
+      preview.style.border = '2px solid ' + penColor;
+      preview.style.boxShadow =
+        '0 0 0 1.5px rgba(255,255,255,0.9), 0 0 0 3px rgba(0,0,0,0.3)';
+    } else {
+      preview.style.border = '2px dashed #8a8f98';
+      preview.style.boxShadow = '0 0 0 1.5px rgba(255,255,255,0.9)';
+    }
+    positionPreview();
+    syncPreviewHorizontal();
+    preview.classList.add('visible');
+
+    clearTimeout(previewHideTimer);
+    previewHideTimer = setTimeout(() => {
+      preview.classList.remove('visible');
+    }, 900);
+  }
+
+  function hidePreview() {
+    clearTimeout(previewHideTimer);
+    preview.classList.remove('visible');
+  }
+
+  function getToolDesiredCenterX(forTool) {
+    const vw = window.innerWidth;
+    const btn = TOOL_BUTTONS[forTool];
+    if (!btn) return vw / 2;
+    const btnRect = btn.getBoundingClientRect();
+    if (btnRect.width > 0 && !settingsOpen) {
+      return btnRect.left + btnRect.width / 2;
+    }
+    const dockRect = dock.getBoundingClientRect();
+    if (btnRect.width > 0 && dockRect.width > 0) {
+      const relCenter = (btnRect.left - dockRect.left) + btnRect.width / 2;
+      const centeredDockLeft = vw / 2 - dockRect.width / 2;
+      return centeredDockLeft + relCenter;
+    }
+    return vw / 2;
+  }
+
+  function computeSettingsLeft(forTool, targetWidth) {
+    const vw = window.innerWidth;
+    const margin = vw <= 480 ? 10 : (vw >= 2200 ? 22 : 14);
+    const desiredCenter = getToolDesiredCenterX(forTool);
+    const minCenter = margin + targetWidth / 2;
+    const maxCenter = vw - margin - targetWidth / 2;
+    const clampedCenter = minCenter <= maxCenter
+      ? Math.max(minCenter, Math.min(maxCenter, desiredCenter))
+      : vw / 2;
+
+    return clampedCenter - targetWidth / 2;
+  }
+
+  function switchDockMode(toSettings, forTool = settingsTool) {
+    if (dockAnim) {
+      try { dockAnim.cancel(); } catch (err) {}
+      dockAnim = null;
+    }
+
+    const firstRect = dock.getBoundingClientRect();
+    const r1 = getComputedStyle(dock).borderRadius;
+    const startLeft = firstRect.left;
+
+    dock.classList.add('animating');
+    dock.classList.toggle('settings-mode', toSettings);
+    fabDock.classList.toggle('hidden', toSettings);
+    slidesDock.classList.toggle('hidden', toSettings);
+    settingsOpen = toSettings;
+    overlay.classList.toggle('visible', toSettings);
+
+    if (!toSettings) hidePreview();
+
+    dock.style.left = '0px';
+    dock.style.setProperty('--dock-x', '0px');
+    dock.style.setProperty('--dock-scale', '1');
+    const measuredRect = dock.getBoundingClientRect();
+
+    let endLeft;
+    if (toSettings) {
+      endLeft = computeSettingsLeft(forTool, measuredRect.width);
+    } else {
+      endLeft = window.innerWidth / 2 - measuredRect.width / 2;
+    }
+
+    dock.style.left = Math.round(endLeft) + 'px';
+    dock.style.setProperty('--dock-x', '0px');
+    dock.style.setProperty('--dock-scale', '1');
+
+    const lastRect = dock.getBoundingClientRect();
+    dockFinalTop = lastRect.top;
+    const r2 = getComputedStyle(dock).borderRadius;
+
+    const dx = startLeft - endLeft;
+    const from = {
+      transform: `translate3d(${dx.toFixed(1)}px, var(--dock-y, 0px), 0px) scale(0.97)`
+    };
+    const to = {
+      transform: 'translate3d(0px, var(--dock-y, 0px), 0px) scale(1)'
+    };
+
+    if (Math.abs(firstRect.width - lastRect.width) > 0.5) {
+      from.width = firstRect.width + 'px';
+      to.width = lastRect.width + 'px';
+    }
+    if (Math.abs(firstRect.height - lastRect.height) > 0.5) {
+      from.height = firstRect.height + 'px';
+      to.height = lastRect.height + 'px';
+    }
+    if (r1 !== r2) {
+      from.borderRadius = r1;
+      to.borderRadius = r2;
+    }
+
+    dockAnim = dock.animate([from, to], {
+      duration: 340,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+    });
+
+    dockAnim.onfinish = () => {
+      dockAnim = null;
+      dock.classList.remove('animating');
+      if (settingsOpen && settingsTool) {
+        positionPreview(dockFinalTop);
+        syncPreviewHorizontal();
+      }
+    };
+  }
+
+  function updateSliderFill() {
+    updateSliderVisual(sizeSlider);
+  }
+
+  function syncSizeUI() {
+    const v = settingsTool === 'eraser' ? eraserSize : penSize;
+    sizeSlider.value = v;
+    sizeValue.value = v;
+    updateSliderFill();
+  }
+
+  function selectShapeType(type) {
+    shapeType = ['square', 'circle', 'arrow'].includes(type) ? type : 'square';
+    shapeSelected = true;
+    shapeChoiceBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.shape === shapeType);
+    });
+    updateShapePromptText();
+    syncDrawerUI();
+    closeSettings();
+    setTool('shapes');
+    setShapePlacing(true);
+  }
+
+  shapeChoiceBtns.forEach(btn => {
+    btn.addEventListener('click', () => selectShapeType(btn.dataset.shape));
+  });
+
+  function openSettings(forTool) {
+    settingsTool = forTool;
+    dock.classList.toggle('pen-settings', forTool === 'pen');
+    dock.classList.toggle('shapes-settings', forTool === 'shapes');
+    if (forTool === 'shapes') {
+      shapeChoiceBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.shape === shapeType);
+      });
+    }
+    syncSizeUI();
+
+    switchDockMode(true, forTool);
+    const activeSw = document.querySelector('.color-swatch.active');
+    if (activeSw && (forTool === 'pen' || forTool === 'shapes')) {
+      activeSw.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+    showPreview();
+  }
+
+  function closeSettings() {
+    settingsOpen = false;
+    settingsTool = null;
+    lastClickedTool = null;
+    hidePreview();
+    dismissPop(false);
+    dock.classList.remove('pen-settings');
+    dock.classList.remove('shapes-settings');
+    switchDockMode(false, null);
+  }
+
+  boardSettingsBtn.addEventListener('click', () => {
+    if (boardSettingsDrawerOpen) {
+      closeBoardSettingsDrawer();
+    } else {
+      openBoardSettingsDrawer();
+    }
+  });
+
+  function applySizeValue(v) {
+    if (settingsTool === 'eraser') eraserSize = v;
+    else penSize = v;
+    syncDrawerUI();
+  }
+
+  sizeSlider.addEventListener('input', () => {
+    const v = +sizeSlider.value;
+    sizeValue.value = v;
+    applySizeValue(v);
+    updateSliderFill();
+    showPreview();
+  });
+
+  function applySizeInput() {
+    let n = parseInt(sizeValue.value, 10);
+    if (isNaN(n) || n < 1) n = 1;
+    if (n > MAX_SIZE) n = MAX_SIZE;
+
+    sizeValue.value = n;
+    sizeSlider.value = n;
+    applySizeValue(n);
+    updateSliderFill();
+    showPreview();
+  }
+
+  sizeValue.addEventListener('input', () => {
+    const cleaned = sizeValue.value.replace(/\D/g, '');
+    if (cleaned !== sizeValue.value) sizeValue.value = cleaned;
+    if (cleaned === '') return;
+    if (+cleaned > MAX_SIZE) sizeValue.value = String(MAX_SIZE);
+    applySizeInput();
+  });
+
+  sizeValue.addEventListener('blur', applySizeInput);
+
+  sizeValue.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      sizeValue.blur();
+    }
+  });
+
+  sizeValue.addEventListener('focus', () => {
+    requestAnimationFrame(() => sizeValue.select());
+  });
+
+  const swatches = Array.from(document.querySelectorAll('.color-swatch'));
+
+  function setActiveSwatch(el) {
+    swatches.forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function selectSwatch(sw) {
+    if (sw === customBtn) {
+      if (popOpen) dismissPop(false);
+      else openPop();
+      return;
+    }
+    setActiveSwatch(sw);
+    penColor = sw.dataset.color;
+    syncDrawerUI();
+    if (settingsOpen) showPreview();
+  }
+
+  swatches.forEach(sw => {
+    if (sw === customBtn) return;
+    sw.addEventListener('click', () => selectSwatch(sw));
+  });
+
+  let suppressSwatchClick = false;
+
+  function suppressNextClick() {
+    suppressSwatchClick = true;
+    setTimeout(() => { suppressSwatchClick = false; }, 350);
+  }
+
+  const clampScroll = (v) => {
+    const max = colorsEl.scrollWidth - colorsEl.clientWidth;
+    return Math.max(0, Math.min(max, v));
+  };
+
+  let wheelTarget = null;
+  let wheelRAF = 0;
+
+  function stopWheel() {
+    if (wheelRAF) { cancelAnimationFrame(wheelRAF); wheelRAF = 0; }
+    wheelTarget = null;
+  }
+
+  function wheelStep() {
+    wheelRAF = 0;
+    if (wheelTarget === null) return;
+    const cur = colorsEl.scrollLeft;
+    const d = wheelTarget - cur;
+    if (Math.abs(d) < 0.4) {
+      colorsEl.scrollLeft = wheelTarget;
+      wheelTarget = null;
+      return;
+    }
+    colorsEl.scrollLeft = cur + d * 0.26;
+    wheelRAF = requestAnimationFrame(wheelStep);
+  }
+
+  colorsEl.addEventListener('wheel', (e) => {
+    const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!raw) return;
+    e.preventDefault();
+    stopInertia();
+    if (wheelTarget === null) wheelTarget = colorsEl.scrollLeft;
+    let delta = raw;
+    if (e.deltaMode === 1) delta *= 16;
+    else if (e.deltaMode === 2) delta *= colorsEl.clientWidth;
+    wheelTarget = clampScroll(wheelTarget + delta);
+    if (!wheelRAF) wheelRAF = requestAnimationFrame(wheelStep);
+  }, { passive: false });
+
+  let inertiaRAF = 0;
+  let inertiaV = 0;
+  let inertiaLast = 0;
+
+  function stopInertia() {
+    if (inertiaRAF) { cancelAnimationFrame(inertiaRAF); inertiaRAF = 0; }
+    inertiaV = 0;
+  }
+
+  function startInertia(v0) {
+    stopInertia();
+    if (colorsEl.scrollWidth - colorsEl.clientWidth <= 0) return;
+    v0 = Math.max(-3.2, Math.min(3.2, v0));
+    if (Math.abs(v0) < 0.015) return;
+    inertiaV = v0;
+    inertiaLast = 0;
+    const step = (t) => {
+      if (!inertiaLast) inertiaLast = t;
+      let dt = t - inertiaLast;
+      inertiaLast = t;
+      if (dt > 48) dt = 48;
+      const max = colorsEl.scrollWidth - colorsEl.clientWidth;
+      let sl = colorsEl.scrollLeft + inertiaV * dt;
+      if (sl <= 0) { sl = 0; inertiaV = 0; }
+      else if (sl >= max) { sl = max; inertiaV = 0; }
+      colorsEl.scrollLeft = sl;
+      inertiaV *= Math.exp(-dt / 210);
+      if (Math.abs(inertiaV) < 0.008) { inertiaRAF = 0; return; }
+      inertiaRAF = requestAnimationFrame(step);
+    };
+    inertiaRAF = requestAnimationFrame(step);
+  }
+
+  let scrollDrag = null;
+  let touchTap = null;
+
+  colorsEl.addEventListener('pointerdown', (e) => {
+    stopInertia();
+    stopWheel();
+    if (e.pointerType === 'touch') {
+      touchTap = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      return;
+    }
+    scrollDrag = {
+      x: e.clientX,
+      left: colorsEl.scrollLeft,
+      id: e.pointerId,
+      moved: false,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      v: 0
+    };
+  });
+
+  colorsEl.addEventListener('pointermove', (e) => {
+    if (touchTap && e.pointerId === touchTap.id) {
+      const dx = e.clientX - touchTap.x;
+      const dy = e.clientY - touchTap.y;
+      if (dx * dx + dy * dy > 64) touchTap = null;
+      return;
+    }
+    if (!scrollDrag || e.pointerId !== scrollDrag.id) return;
+    const dx = e.clientX - scrollDrag.x;
+    if (!scrollDrag.moved && Math.abs(dx) > 6) {
+      scrollDrag.moved = true;
+      try { colorsEl.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    if (scrollDrag.moved) {
+      colorsEl.scrollLeft = clampScroll(scrollDrag.left - dx);
+      const now = performance.now();
+      const dt = now - scrollDrag.lastT;
+      if (dt > 0) {
+        const v = -(e.clientX - scrollDrag.lastX) / dt;
+        scrollDrag.v = 0.8 * scrollDrag.v + 0.2 * v;
+      }
+      scrollDrag.lastX = e.clientX;
+      scrollDrag.lastT = now;
+    }
+  });
+
+  function endScrollDrag(e) {
+    const isCancel = e.type === 'pointercancel';
+    if (touchTap && e.pointerId === touchTap.id) {
+      const dx = e.clientX - touchTap.x;
+      const dy = e.clientY - touchTap.y;
+      touchTap = null;
+      if (!isCancel && dx * dx + dy * dy <= 64) {
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const sw = el && el.closest ? el.closest('.color-swatch') : null;
+        if (sw) {
+          suppressNextClick();
+          selectSwatch(sw);
+        }
+      }
+      return;
+    }
+    if (!scrollDrag || e.pointerId !== scrollDrag.id) return;
+    if (scrollDrag.moved && !isCancel) {
+      suppressNextClick();
+      startInertia(scrollDrag.v);
+    }
+    scrollDrag = null;
+  }
+
+  colorsEl.addEventListener('pointerup', endScrollDrag);
+  colorsEl.addEventListener('pointercancel', endScrollDrag);
+
+  colorsEl.addEventListener('click', (e) => {
+    if (suppressSwatchClick) {
+      e.stopPropagation();
+      e.preventDefault();
+      suppressSwatchClick = false;
+    }
+  }, true);
+
+  let popOpen = false;
+  let popH = 0, popS = 0, popV = 0;
+  let popPointer = null;
+  let popPrevColor = null;
+  let popPrevCustomBg = '';
+  let popPrevActive = null;
+  let popCloseTimer = 0;
+
+  function hsvToHex(h, s, v) {
+    const f = (n) => {
+      const k = (n + h / 60) % 6;
+      return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+    };
+    const to = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+    return '#' + to(f(5)) + to(f(3)) + to(f(1));
+  }
+
+  function hexToHsv(hex) {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0;
+    if (d) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return { h, s: max ? d / max : 0, v: max };
+  }
+
+  function renderPop() {
+    const hex = hsvToHex(popH, popS, popV);
+    cpArea.style.background =
+      'linear-gradient(to top, #000000, rgba(0,0,0,0)), ' +
+      'linear-gradient(to right, #ffffff, ' + hsvToHex(popH, 1, 1) + ')';
+    cpAreaDot.style.left = (popS * 100) + '%';
+    cpAreaDot.style.top = ((1 - popV) * 100) + '%';
+    cpHueDot.style.left = (popH / 360 * 100) + '%';
+    cpPreview.style.background = hex;
+    if (document.activeElement !== cpHex) {
+      cpHex.value = hex.toUpperCase();
+    }
+  }
+
+  function applyPop() {
+    const hex = hsvToHex(popH, popS, popV);
+    customBtn.style.background = hex;
+    penColor = hex;
+    syncDrawerUI();
+    if (settingsOpen) showPreview();
+  }
+
+  function openPop() {
+    if (popOpen) return;
+    const hsv = hexToHsv(penColor);
+    popH = hsv.h;
+    popS = hsv.s;
+    popV = hsv.v;
+    popPrevColor = penColor;
+    popPrevCustomBg = customBtn.style.background;
+    popPrevActive = document.querySelector('.color-swatch.active');
+    renderPop();
+
+    clearTimeout(popCloseTimer);
+    colorModal.hidden = false;
+    void colorModal.offsetWidth;
+    colorModal.classList.add('open');
+    popOpen = true;
+  }
+
+  function dismissPop(commit) {
+    if (!popOpen) return;
+    popOpen = false;
+    cpHex.blur();
+
+    if (commit) {
+      customBtn.style.background = penColor;
+      setActiveSwatch(customBtn);
+    } else {
+      penColor = popPrevColor;
+      customBtn.style.background = popPrevCustomBg;
+      if (popPrevActive) setActiveSwatch(popPrevActive);
+      cpPreview.style.background = popPrevColor;
+      cpHex.value = popPrevColor.toUpperCase();
+    }
+    syncDrawerUI();
+    if (settingsOpen) showPreview();
+
+    colorModal.classList.remove('open');
+    popCloseTimer = setTimeout(() => {
+      if (!popOpen) colorModal.hidden = true;
+    }, 360);
+  }
+
+  customBtn.addEventListener('click', () => selectSwatch(customBtn));
+  cpSave.addEventListener('click', () => dismissPop(true));
+  cpCancel.addEventListener('click', () => dismissPop(false));
+  cmBackdrop.addEventListener('pointerdown', () => dismissPop(false));
+
+  function bindCP(el, fn) {
+    const pick = (e) => {
+      const r = el.getBoundingClientRect();
+      const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+      const y = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+      fn(x, y);
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (popPointer !== null) return;
+      e.preventDefault();
+      cpHex.blur();
+      popPointer = e.pointerId;
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      pick(e);
+      const move = (ev) => { if (ev.pointerId === popPointer) pick(ev); };
+      const up = (ev) => {
+        if (ev.pointerId !== popPointer) return;
+        popPointer = null;
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  }
+
+  bindCP(cpArea, (x, y) => { popS = x; popV = 1 - y; renderPop(); applyPop(); });
+  bindCP(cpHue, (x) => { popH = x * 360; renderPop(); applyPop(); });
+
+  function expandHex(raw) {
+    if (raw.length === 6) return '#' + raw;
+    if (raw.length === 3) return '#' + raw[0]+raw[0]+raw[1]+raw[1]+raw[2]+raw[2];
+    return null;
+  }
+
+  function applyHexFromInput(raw) {
+    const hex = expandHex(raw);
+    if (!hex) return;
+    const hsv = hexToHsv(hex);
+    popH = hsv.h;
+    popS = hsv.s;
+    popV = hsv.v;
+    renderPop();
+    cpPreview.style.background = hex;
+    customBtn.style.background = hex;
+    penColor = hex;
+    syncDrawerUI();
+    if (settingsOpen) showPreview();
+  }
+
+  cpHex.addEventListener('input', () => {
+    let raw = cpHex.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6).toUpperCase();
+    cpHex.value = '#' + raw;
+    if (raw.length !== 3 && raw.length !== 6) return;
+    applyHexFromInput(raw);
+  });
+
+  cpHex.addEventListener('blur', () => {
+    let raw = cpHex.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6).toUpperCase();
+    if (raw.length === 3 || raw.length === 6) {
+      const hex = expandHex(raw);
+      cpHex.value = hex.toUpperCase();
+      applyHexFromInput(raw);
+    } else {
+      cpHex.value = hsvToHex(popH, popS, popV).toUpperCase();
+    }
+  });
+
+  cpHex.addEventListener('focus', () => {
+    requestAnimationFrame(() => cpHex.select());
+  });
+
+  cpHex.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      cpHex.blur();
+    }
+  });
+
+  let confirmOpen = false;
+  let confirmTimer = 0;
+  let confirmAction = null;
+
+  function openConfirm(action) {
+    if (confirmOpen) return;
+    clearTimeout(confirmTimer);
+    if (action === 'forget') {
+      confirmTitle.textContent = 'Забыть всё?';
+      confirmSub.textContent = 'Все штрихи и история правок будут удалены. Отменить это действие нельзя.';
+      confirmOk.textContent = 'Забыть';
+    } else {
+      confirmTitle.textContent = 'Очистить доску?';
+      confirmSub.textContent = 'Все штрихи будут удалены. Отменить это действие нельзя.';
+      confirmOk.textContent = 'Очистить';
+    }
+    confirmAction = action;
+    confirmModal.hidden = false;
+    void confirmModal.offsetWidth;
+    confirmModal.classList.add('open');
+    confirmOpen = true;
+  }
+
+  function closeConfirm() {
+    if (!confirmOpen) return;
+    confirmOpen = false;
+    confirmAction = null;
+    confirmModal.classList.remove('open');
+    confirmTimer = setTimeout(() => {
+      if (!confirmOpen) confirmModal.hidden = true;
+    }, 360);
+  }
+
+  forgetBtn.addEventListener('click', () => openConfirm('forget'));
+  clearBtn.addEventListener('click', () => openConfirm('clear'));
+  confirmCancel.addEventListener('click', closeConfirm);
+  confirmBackdrop.addEventListener('pointerdown', closeConfirm);
+  confirmOk.addEventListener('click', () => {
+    const action = confirmAction;
+    closeConfirm();
+    if (action === 'forget') forgetAll();
+    else if (action === 'clear') clearBoard();
+  });
+
+  const FS_ENTER_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ' +
+    'vector-effect="non-scaling-stroke">' +
+    '<path d="M8 3H5a2 2 0 0 0-2 2v3" vector-effect="non-scaling-stroke"/>' +
+    '<path d="M21 8V5a2 2 0 0 0-2-2h-3" vector-effect="non-scaling-stroke"/>' +
+    '<path d="M3 16v3a2 2 0 0 0 2 2h3" vector-effect="non-scaling-stroke"/>' +
+    '<path d="M16 21h3a2 2 0 0 0 2-2v-3" vector-effect="non-scaling-stroke"/>' +
+    '</svg>';
+
+  const FS_EXIT_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ' +
+    'vector-effect="non-scaling-stroke">' +
+    '<path d="M8 3v3a2 2 0 0 1-2 2H3" vector-effect="non-scaling-stroke"/>' +
+    '<path d="M21 8h-3a2 2 0 0 1-2-2V3" vector-effect="non-scaling-stroke"/>' +
+    '<path d="M3 16h3a2 2 0 0 1 2 2v3" vector-effect="non-scaling-stroke"/>' +
+    '<path d="M16 21v-3a2 2 0 0 1 2-2h3" vector-effect="non-scaling-stroke"/>' +
+    '</svg>';
+
+  function updateFsIcon() {
+    const isFs = !!document.fullscreenElement;
+    fsBtn.innerHTML = isFs ? FS_EXIT_SVG : FS_ENTER_SVG;
+    const label = isFs ? 'Выйти из полного экрана' : 'Полный экран';
+    fsBtn.title = label;
+    fsBtn.setAttribute('aria-label', label);
+  }
+
+  fsBtn.addEventListener('click', async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (err) {}
+  });
+
+  document.addEventListener('fullscreenchange', updateFsIcon);
+
+  function persistActiveSlide() {
+    const slide = slides[activeSlideIndex];
+    if (!slide) return;
+    slide.strokes = strokes;
+    slide.undoStack = undoStack;
+    slide.redoStack = redoStack;
+  }
+
+  function initSlides() {
+    slides = [{ strokes, undoStack, redoStack }];
+    activeSlideIndex = 0;
+    updateSlidesCount();
+  }
+
+  function updateSlidesCount() {
+    slidesCount.textContent = String(slides.length);
+    slidesDelete.disabled = slides.length <= 1;
+  }
+
+  function resetSlideInteraction() {
+    cancelLiveRedraw();
+    drawing = false;
+    activePointerId = null;
+    current = null;
+    selectedStrokes.clear();
+    selDrag = null;
+    setShapePlacing(false);
+    syncSelectionBar();
+    clearRing();
+  }
+
+  function activateSlide(index) {
+    if (index < 0 || index >= slides.length) return;
+    persistActiveSlide();
+    activeSlideIndex = index;
+    const slide = slides[index];
+    strokes = slide.strokes;
+    undoStack = slide.undoStack;
+    redoStack = slide.redoStack;
+    resetSlideInteraction();
+    redrawAll();
+    updateHistoryButtons();
+    updateSlidesCount();
+  }
+
+  function addSlide(makeActive = false) {
+    persistActiveSlide();
+    const slide = { strokes: [], undoStack: [], redoStack: [] };
+    slides.push(slide);
+
+    if (makeActive) {
+      activeSlideIndex = slides.length - 1;
+      strokes = slide.strokes;
+      undoStack = slide.undoStack;
+      redoStack = slide.redoStack;
+      resetSlideInteraction();
+      redrawAll();
+      updateHistoryButtons();
+    }
+
+    updateSlidesCount();
+    return slide;
+  }
+
+  let slideDeleting = false;
+
+  function deleteSlide(index) {
+    if (slideDeleting) return;
+    if (slides.length <= 1) return;
+    if (index < 0 || index >= slides.length) return;
+
+    persistActiveSlide();
+    slideDeleting = true;
+    slidesAddFab.disabled = true;
+    slidesDelete.disabled = true;
+    slidesCarousel.classList.add('busy');
+
+    const card = carouselCards.find(c => c.index === index);
+    if (card) animateCardAppear(card, 0, 0, 220);
+
+    const delay = card ? 230 : 0;
+    setTimeout(() => {
+      if (card && card.el.parentNode) card.el.remove();
+
+      slides.splice(index, 1);
+
+      let newIndex = activeSlideIndex;
+      if (index < activeSlideIndex) newIndex -= 1;
+      else if (index === activeSlideIndex) newIndex = Math.min(index, slides.length - 1);
+      newIndex = Math.max(0, Math.min(slides.length - 1, newIndex));
+
+      activeSlideIndex = newIndex;
+      const slide = slides[newIndex];
+      strokes = slide.strokes;
+      undoStack = slide.undoStack;
+      redoStack = slide.redoStack;
+      resetSlideInteraction();
+      redrawAll();
+      updateHistoryButtons();
+
+      carouselCards = carouselCards.filter(c => c !== card);
+      carouselCards.forEach((c, i) => {
+        c.index = i;
+        c.appear = 1;
+        c.el.dataset.index = String(i);
+        const num = c.el.querySelector('.slide-card-num');
+        if (num) num.textContent = String(i + 1);
+        c.el.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      });
+      clearCardAppears();
+
+      const oldStates = carouselCards.map(c => ({
+        el: c.el,
+        transform: c.el.style.transform,
+        opacity: c.el.style.opacity
+      }));
+
+      carouselPos = newIndex;
+      updateCarousel();
+
+      oldStates.forEach(({ el, transform, opacity }) => {
+        if (el.style.transform !== transform || el.style.opacity !== opacity) {
+          runLayoutAnim(el, transform, opacity);
+        }
+      });
+
+      slidesCarousel.classList.remove('busy');
+      slidesAddFab.disabled = false;
+      slideDeleting = false;
+      updateSlidesCount();
+    }, delay);
+  }
+
+  let slideCardW = 700;
+  let slideCardH = 420;
+
+  function updateSlideCardMetrics() {
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    const topSpace = vw < 640 ? 70 : 92;
+    const bottomSpace = vw < 640 ? 86 : 108;
+    const availH = Math.max(160, vh - topSpace - bottomSpace);
+    const availW = Math.max(160, vw - (vw < 700 ? 36 : 140));
+    const aspect = vw / vh;
+
+    let w = Math.min(availW, availH * aspect, vw * 0.74, 1040);
+    let h = w / aspect;
+    if (h > availH) {
+      h = availH;
+      w = h * aspect;
+    }
+
+    slideCardW = Math.max(120, Math.round(w));
+    slideCardH = Math.max(90, Math.round(h));
+    slidesCarousel.style.setProperty('--slide-card-w', slideCardW + 'px');
+    slidesCarousel.style.setProperty('--slide-card-h', slideCardH + 'px');
+    const gridSize = Math.max(6, ((gridStepX + gridStepY) / 2) * (slideCardW / vw));
+    slidesCarousel.style.setProperty('--slide-grid', gridSize.toFixed(2) + 'px');
+  }
+
+  function renderSlidePreview(canvasEl, slide, cardW = slideCardW) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    const aspect = vw / vh;
+    const targetW = Math.min(1100, Math.max(360, Math.round(cardW * Math.min(dpr, 1.5))));
+    const targetH = Math.max(1, Math.round(targetW / aspect));
+
+    canvasEl.width = targetW;
+    canvasEl.height = targetH;
+
+    const c = canvasEl.getContext('2d');
+    c.setTransform(targetW / vw, 0, 0, targetH / vh, 0, 0);
+    for (const s of slide.strokes) {
+      renderStroke(s, c);
+    }
+  }
+
+  let carouselCards = [];
+  let carouselPos = 0;
+  let carouselRAF = 0;
+
+  let cardAppearJobs = new Map();
+  let cardAppearRAF = 0;
+  const layoutAnims = new Set();
+
+  function clearCardAppears() {
+    cardAppearJobs.clear();
+    if (cardAppearRAF) {
+      cancelAnimationFrame(cardAppearRAF);
+      cardAppearRAF = 0;
+    }
+  }
+
+  function stepCardAppears(now) {
+    cardAppearRAF = 0;
+    let pending = false;
+
+    cardAppearJobs.forEach((job, card) => {
+      if (now < job.start) { pending = true; return; }
+      const t = Math.min(1, (now - job.start) / job.dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      card.appear = job.from + (job.to - job.from) * eased;
+      if (t >= 1) {
+        card.appear = job.to;
+        cardAppearJobs.delete(card);
+      } else {
+        pending = true;
+      }
+    });
+
+    updateCarousel();
+    if (pending) cardAppearRAF = requestAnimationFrame(stepCardAppears);
+  }
+
+  function animateCardAppear(card, to, delay = 0, duration = 380) {
+    if (!card) return;
+    cardAppearJobs.delete(card);
+    cardAppearJobs.set(card, {
+      start: performance.now() + delay,
+      dur: duration,
+      from: card.appear == null ? 1 : card.appear,
+      to
+    });
+    if (!cardAppearRAF) cardAppearRAF = requestAnimationFrame(stepCardAppears);
+  }
+
+  function cancelLayoutAnims() {
+    layoutAnims.forEach(anim => {
+      try { anim.cancel(); } catch (err) {}
+    });
+    layoutAnims.clear();
+  }
+
+  function runLayoutAnim(el, fromTransform, fromOpacity) {
+    const anim = el.animate(
+      [
+        { transform: fromTransform || 'none', opacity: fromOpacity === '' ? 1 : fromOpacity },
+        { transform: el.style.transform, opacity: el.style.opacity }
+      ],
+      { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+    layoutAnims.add(anim);
+    const done = () => layoutAnims.delete(anim);
+    anim.finished.then(done, done);
+  }
+
+  function updateCarousel() {
+    const maxIndex = slides.length - 1;
+    const activeIndex = Math.max(0, Math.min(maxIndex, Math.round(carouselPos)));
+
+    carouselCards.forEach((card) => {
+      const { el, index } = card;
+      const ap = card.appear == null ? 1 : card.appear;
+      const offset = index - carouselPos;
+      const abs = Math.abs(offset);
+      const visible = abs <= 3.25;
+      const x = offset * slideCardW * 0.6;
+      const y = (1 - ap) * 22;
+      const z = -Math.min(abs, 3) * slideCardW * 0.32;
+      const rotate = -offset * 34;
+      const scale = Math.max(0.62, 1 - abs * 0.11) * (0.72 + 0.28 * ap);
+      const opacity = visible ? Math.max(0.16, 1 - abs * 0.24) * ap : 0;
+
+      el.style.transform =
+        'translate3d(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px, ' + z.toFixed(1) + 'px) ' +
+        'rotateY(' + rotate.toFixed(2) + 'deg) scale(' + scale.toFixed(3) + ')';
+      el.style.opacity = opacity.toFixed(3);
+      el.style.zIndex = String(100 - Math.round(abs * 10));
+      el.style.pointerEvents = (visible && ap > 0.35) ? 'auto' : 'none';
+      el.classList.toggle('is-active', index === activeIndex && abs < 0.5);
+    });
+  }
+
+  function createSlideCard(slide) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'slide-card';
+
+    const cv = document.createElement('canvas');
+    renderSlidePreview(cv, slide);
+    btn.appendChild(cv);
+
+    const num = document.createElement('span');
+    num.className = 'slide-card-num';
+    btn.appendChild(num);
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (suppressCardClick || slideDeleting) return;
+      const idx = slides.indexOf(slide);
+      if (idx < 0) return;
+      activateSlide(idx);
+      closeSlidesOverview();
+    });
+
+    return btn;
+  }
+
+  function appendSlideCard(slide) {
+    const el = createSlideCard(slide);
+    slidesStage.appendChild(el);
+    const card = { el, index: slides.length - 1, slide, appear: 0 };
+    carouselCards.push(card);
+    el.dataset.index = String(card.index);
+    el.setAttribute('aria-label', 'Слайд ' + (card.index + 1));
+    const num = el.querySelector('.slide-card-num');
+    if (num) num.textContent = String(card.index + 1);
+    updateCarousel();
+    animateCardAppear(card, 1, 0, 420);
+  }
+
+  function renderSlideCards(animateIn = false) {
+    persistActiveSlide();
+    cancelLayoutAnims();
+    clearCardAppears();
+    slidesStage.textContent = '';
+    carouselCards = [];
+    updateSlideCardMetrics();
+
+    slides.forEach((slide, i) => {
+      const el = createSlideCard(slide);
+      el.dataset.index = String(i);
+      el.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      const num = el.querySelector('.slide-card-num');
+      if (num) num.textContent = String(i + 1);
+      slidesStage.appendChild(el);
+      carouselCards.push({ el, index: i, slide, appear: animateIn ? 0 : 1 });
+    });
+
+    updateCarousel();
+
+    if (animateIn) {
+      carouselCards.forEach((card, i) => {
+        const dist = Math.min(4, Math.abs(i - activeSlideIndex));
+        animateCardAppear(card, 1, dist * 34, 400);
+      });
+    }
+
+    updateSlidesCount();
+  }
+
+  const clampCarousel = (v) => Math.max(0, Math.min(slides.length - 1, v));
+
+  function stopCarouselAnimation() {
+    if (carouselRAF) {
+      cancelAnimationFrame(carouselRAF);
+      carouselRAF = 0;
+    }
+  }
+
+  function commitCarousel() {
+    const idx = clampCarousel(Math.round(carouselPos));
+    if (idx !== activeSlideIndex) activateSlide(idx);
+  }
+
+  function animateCarouselTo(target, duration = 440) {
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    target = clampCarousel(target);
+    const start = carouselPos;
+    const delta = target - start;
+
+    if (Math.abs(delta) < 0.0005) {
+      carouselPos = target;
+      updateCarousel();
+      commitCarousel();
+      return;
+    }
+
+    const t0 = performance.now();
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / duration);
+      carouselPos = start + delta * ease(t);
+      updateCarousel();
+
+      if (t < 1) {
+        carouselRAF = requestAnimationFrame(frame);
+      } else {
+        carouselRAF = 0;
+        carouselPos = target;
+        updateCarousel();
+        commitCarousel();
+      }
+    };
+
+    carouselRAF = requestAnimationFrame(frame);
+  }
+
+  function openSlidesOverview() {
+    if (slidesOpen) return;
+    finalizeIfDrawing();
+    setShapePlacing(false);
+    if (boardSettingsDrawerOpen) closeBoardSettingsDrawer();
+    if (settingsOpen) closeSettings();
+    if (popOpen) dismissPop(false);
+    if (confirmOpen) closeConfirm();
+
+    persistActiveSlide();
+    slidesOpen = true;
+    syncSelectionBar();
+    clearTimeout(slidesExitTimer);
+    document.body.classList.remove('slides-exiting');
+
+    carouselPos = activeSlideIndex;
+    renderSlideCards(true);
+    document.body.classList.add('slides-mode');
+    slidesUi.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeSlidesOverview() {
+    if (!slidesOpen || slideDeleting) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    slidesOpen = false;
+    document.body.classList.remove('slides-mode');
+    document.body.classList.add('slides-exiting');
+    slidesUi.setAttribute('aria-hidden', 'true');
+
+    carouselCards.forEach((card, i) => {
+      const dist = Math.min(4, Math.abs(i - activeSlideIndex));
+      animateCardAppear(card, 0, dist * 26, 260);
+    });
+
+    clearTimeout(slidesExitTimer);
+    slidesExitTimer = setTimeout(() => {
+      document.body.classList.remove('slides-exiting');
+    }, 480);
+
+    requestAnimationFrame(() => {
+      drawGrid();
+      redrawAll();
+      syncSelectionBar();
+    });
+  }
+
+  /* ---------- Быстрый 3D-свайп слайдов прямо у иконки «Слайды» (без отдаления сцены) ---------- */
+  let quickSwipeDrag = null;
+  let quickSwipeRAF = 0;
+  let quickSlidePos = 0;
+  let quickHideTimer = 0;
+  let suppressSlidesClick = false;
+  let quickCards = [];
+  let quickW = 720;
+  let quickH = 420;
+
+  function updateQuickSlideMetrics() {
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    const availW = Math.max(180, vw - (vw < 640 ? 48 : 160));
+    const availH = Math.max(130, vh - 140);
+    const aspect = vw / vh;
+    let w = Math.min(availW, availH * aspect, vw * 0.7, 960);
+    let h = w / aspect;
+    if (h > availH) {
+      h = availH;
+      w = h * aspect;
+    }
+    quickW = Math.max(140, Math.round(w));
+    quickH = Math.max(100, Math.round(h));
+    quickSlide3d.style.setProperty('--qs-w', quickW + 'px');
+    quickSlide3d.style.setProperty('--qs-h', quickH + 'px');
+    const gridSize = Math.max(6, ((gridStepX + gridStepY) / 2) * (quickW / vw));
+    quickSlide3d.style.setProperty('--qs-grid', gridSize.toFixed(2) + 'px');
+  }
+
+  function buildQuickSlideCards() {
+    persistActiveSlide();
+    updateQuickSlideMetrics();
+    quickSlideStage.textContent = '';
+    quickCards = slides.map((slide, idx) => {
+      const card = document.createElement('div');
+      card.className = 'quick-slide-card';
+      const cv = document.createElement('canvas');
+      renderSlidePreview(cv, slide, quickW);
+      card.appendChild(cv);
+
+      const num = document.createElement('span');
+      num.className = 'quick-slide-num';
+      num.textContent = String(idx + 1);
+      card.appendChild(num);
+
+      quickSlideStage.appendChild(card);
+      return { el: card, index: idx };
+    });
+  }
+
+  function renderQuick3D(pos) {
+    quickCards.forEach(({ el, index }) => {
+      const offset = index - pos;
+      const abs = Math.abs(offset);
+      const visible = abs <= 2.6;
+      const x = offset * quickW * 0.58;
+      const z = -Math.min(abs, 2.5) * quickW * 0.32;
+      const rotate = -offset * 34;
+      const scale = Math.max(0.64, 1 - abs * 0.11);
+      const opacity = visible ? Math.max(0.14, 1 - abs * 0.28) : 0;
+
+      el.style.transform =
+        'translate3d(' + x.toFixed(1) + 'px, 0px, ' + z.toFixed(1) + 'px) ' +
+        'rotateY(' + rotate.toFixed(2) + 'deg) scale(' + scale.toFixed(3) + ')';
+      el.style.opacity = opacity.toFixed(3);
+      el.style.zIndex = String(100 - Math.round(abs * 10));
+    });
+  }
+
+  function showQuick3D(pos) {
+    clearTimeout(quickHideTimer);
+    if (!quickCards.length) buildQuickSlideCards();
+    quickSlidePos = pos;
+    renderQuick3D(quickSlidePos);
+    quickSlide3d.classList.add('active');
+    quickSlide3d.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideQuick3D(delay = 220) {
+    clearTimeout(quickHideTimer);
+    quickHideTimer = setTimeout(() => {
+      if (quickSwipeDrag) return;
+      quickSlide3d.classList.remove('active');
+      quickSlide3d.setAttribute('aria-hidden', 'true');
+      quickCards = [];
+      quickSlideStage.textContent = '';
+    }, delay);
+  }
+
+  function animateQuick3DTo(target, onDone) {
+    if (quickSwipeRAF) {
+      cancelAnimationFrame(quickSwipeRAF);
+      quickSwipeRAF = 0;
+    }
+    target = clampCarousel(target);
+    const start = quickSlidePos;
+    const delta = target - start;
+    if (Math.abs(delta) < 0.001) {
+      quickSlidePos = target;
+      renderQuick3D(quickSlidePos);
+      if (onDone) onDone();
+      return;
+    }
+    const t0 = performance.now();
+    const dur = 360;
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      quickSlidePos = start + delta * ease(t);
+      renderQuick3D(quickSlidePos);
+      if (t < 1) {
+        quickSwipeRAF = requestAnimationFrame(step);
+      } else {
+        quickSwipeRAF = 0;
+        quickSlidePos = target;
+        renderQuick3D(quickSlidePos);
+        if (onDone) onDone();
+      }
+    };
+    quickSwipeRAF = requestAnimationFrame(step);
+  }
+
+  slidesBtn.addEventListener('pointerdown', (e) => {
+    if (slidesOpen) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (quickSwipeRAF) {
+      cancelAnimationFrame(quickSwipeRAF);
+      quickSwipeRAF = 0;
+    }
+    quickSwipeDrag = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startIdx: activeSlideIndex,
+      moved: false
+    };
+    try { slidesBtn.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  slidesBtn.addEventListener('pointermove', (e) => {
+    if (!quickSwipeDrag || e.pointerId !== quickSwipeDrag.id) return;
+    const dx = e.clientX - quickSwipeDrag.startX;
+    const dy = e.clientY - quickSwipeDrag.startY;
+    if (!quickSwipeDrag.moved && Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy) * 0.8) {
+      quickSwipeDrag.moved = true;
+      slidesBtn.classList.add('swiping');
+      buildQuickSlideCards();
+      showQuick3D(quickSwipeDrag.startIdx);
+    }
+    if (quickSwipeDrag.moved) {
+      e.preventDefault();
+      const span = Math.max(120, Math.min(window.innerWidth * 0.45, 360));
+      const maxIdx = slides.length - 1;
+      let pos = quickSwipeDrag.startIdx - dx / span;
+      if (pos < 0) pos *= 0.3;
+      else if (pos > maxIdx) pos = maxIdx + (pos - maxIdx) * 0.3;
+      showQuick3D(pos);
+    }
+  });
+
+  function endQuickSwipe(e) {
+    if (!quickSwipeDrag || e.pointerId !== quickSwipeDrag.id) return;
+    const drag = quickSwipeDrag;
+    quickSwipeDrag = null;
+    slidesBtn.classList.remove('swiping');
+    try { slidesBtn.releasePointerCapture(e.pointerId); } catch (err) {}
+
+    if (!drag.moved) return;
+
+    suppressSlidesClick = true;
+    setTimeout(() => { suppressSlidesClick = false; }, 260);
+
+    const dx = (e.clientX !== undefined ? e.clientX : drag.startX) - drag.startX;
+    let target = Math.round(quickSlidePos);
+    if (Math.abs(dx) > 22) {
+      target = clampCarousel(drag.startIdx + (dx < 0 ? 1 : -1));
+    } else {
+      target = clampCarousel(target);
+    }
+
+    animateQuick3DTo(target, () => {
+      if (target !== activeSlideIndex) {
+        activateSlide(target);
+      }
+      hideQuick3D(180);
+    });
+  }
+
+  slidesBtn.addEventListener('pointerup', endQuickSwipe);
+  slidesBtn.addEventListener('pointercancel', endQuickSwipe);
+
+  let suppressCardClick = false;
+  let carouselDrag = null;
+  let wheelAccum = 0;
+  let wheelTimer = 0;
+
+  function getCarouselStep() {
+    return Math.max(90, Math.min(slideCardW * 0.58, window.innerWidth * 0.4, 440));
+  }
+
+  slidesCarousel.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (slideDeleting) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    carouselDrag = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startPos: carouselPos,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      vx: 0,
+      moved: false
+    };
+  });
+
+  slidesCarousel.addEventListener('pointermove', (e) => {
+    if (!carouselDrag || e.pointerId !== carouselDrag.id) return;
+    const dx = e.clientX - carouselDrag.startX;
+
+    if (!carouselDrag.moved && Math.abs(dx) > 6) {
+      carouselDrag.moved = true;
+      slidesCarousel.classList.add('dragging');
+      try { slidesCarousel.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    if (!carouselDrag.moved) return;
+
+    e.preventDefault();
+    const step = getCarouselStep();
+    const max = slides.length - 1;
+    let pos = carouselDrag.startPos - dx / step;
+    if (pos < 0) pos *= 0.32;
+    else if (pos > max) pos = max + (pos - max) * 0.32;
+    carouselPos = pos;
+    updateCarousel();
+
+    const now = performance.now();
+    const dt = now - carouselDrag.lastT;
+    if (dt > 0) {
+      const vx = -(e.clientX - carouselDrag.lastX) / dt;
+      carouselDrag.vx = 0.8 * carouselDrag.vx + 0.2 * vx;
+    }
+    carouselDrag.lastX = e.clientX;
+    carouselDrag.lastT = now;
+  });
+
+  function endCarouselDrag(e) {
+    if (!carouselDrag || e.pointerId !== carouselDrag.id) return;
+    const moved = carouselDrag.moved;
+    const vx = carouselDrag.vx;
+    const startPos = carouselDrag.startPos;
+    carouselDrag = null;
+    slidesCarousel.classList.remove('dragging');
+
+    if (!moved) return;
+
+    suppressCardClick = true;
+    setTimeout(() => { suppressCardClick = false; }, 320);
+
+    const delta = carouselPos - startPos;
+    let dir = 0;
+    if (Math.abs(delta) > 0.14) {
+      dir = delta > 0 ? 1 : -1;
+    } else if (Math.abs(vx) > 0.45) {
+      dir = vx > 0 ? 1 : -1;
+    }
+
+    const base = Math.round(startPos);
+    const target = clampCarousel(base + dir);
+    animateCarouselTo(target, 440);
+  }
+
+  slidesCarousel.addEventListener('pointerup', endCarouselDrag);
+  slidesCarousel.addEventListener('pointercancel', endCarouselDrag);
+
+  slidesCarousel.addEventListener('wheel', (e) => {
+    if (!slidesOpen) return;
+    const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!raw) return;
+    e.preventDefault();
+
+    wheelAccum += raw;
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { wheelAccum = 0; }, 160);
+    if (Math.abs(wheelAccum) < 28) return;
+
+    const dir = wheelAccum > 0 ? 1 : -1;
+    wheelAccum = 0;
+    const base = Math.round(carouselPos);
+    animateCarouselTo(clampCarousel(base + dir), 440);
+  }, { passive: false });
+
+  slidesAddFab.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (slideDeleting || !slidesOpen) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    carouselPos = clampCarousel(Math.round(carouselPos));
+    commitCarousel();
+    const slide = addSlide(false);
+    appendSlideCard(slide);
+  });
+
+  slidesDelete.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (slides.length <= 1 || slideDeleting) return;
+    stopCarouselAnimation();
+    cancelLayoutAnims();
+    carouselPos = clampCarousel(Math.round(carouselPos));
+    commitCarousel();
+    deleteSlide(activeSlideIndex);
+  });
+
+  slidesOverlay.addEventListener('click', closeSlidesOverview);
+  slidesClose.addEventListener('click', closeSlidesOverview);
+
+  slidesCarousel.addEventListener('click', (e) => {
+    if (suppressCardClick) return;
+    if (e.target.closest && e.target.closest('.slide-card')) return;
+    closeSlidesOverview();
+  });
+
+  slidesBtn.addEventListener('click', (e) => {
+    if (suppressSlidesClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (slidesOpen) closeSlidesOverview();
+    else openSlidesOverview();
+  });
+
+  function setTool(t) {
+    if (tool !== t && t !== 'cursor') {
+      selectedStrokes.clear();
+      selDrag = null;
+    }
+    if (t !== 'shapes') {
+      setShapePlacing(false);
+    } else if (shapeSelected) {
+      setShapePlacing(true);
+    }
+    if (tool !== t) {
+      lastClickedTool = t;
+    }
+    tool = t;
+    document.body.classList.toggle('cursor-tool-active', t === 'cursor');
+    cursorBtn.classList.toggle('active', t === 'cursor');
+    penBtn.classList.toggle('active', t === 'pen');
+    eraserBtn.classList.toggle('active', t === 'eraser');
+    shapesBtn.classList.toggle('active', t === 'shapes');
+    canvas.style.cursor = t === 'eraser'
+      ? 'none'
+      : (t === 'cursor' ? 'default' : (t === 'shapes' && shapePlacingActive ? 'crosshair' : (t === 'pen' ? 'crosshair' : 'default')));
+    clearRing();
+    syncSelectionBar();
+    updateCursorDebug();
+    syncDrawerUI();
+  }
+
+  cursorBtn.addEventListener('click', () => {
+    if (settingsOpen) {
+      closeSettings();
+    }
+    setTool('cursor');
+    lastClickedTool = 'cursor';
+  });
+
+  penBtn.addEventListener('click', () => {
+    if (lastClickedTool === 'pen') {
+      openSettings('pen');
+    } else {
+      setTool('pen');
+      lastClickedTool = 'pen';
+    }
+  });
+
+  eraserBtn.addEventListener('click', () => {
+    if (lastClickedTool === 'eraser') {
+      openSettings('eraser');
+    } else {
+      setTool('eraser');
+      lastClickedTool = 'eraser';
+    }
+  });
+
+  shapesBtn.addEventListener('click', () => {
+    if (settingsOpen && settingsTool === 'shapes') {
+      closeSettings();
+      return;
+    }
+    const alreadyShapes = (tool === 'shapes');
+    setTool('shapes');
+    lastClickedTool = 'shapes';
+    if (!shapeSelected || alreadyShapes) {
+      setShapePlacing(false);
+      openSettings('shapes');
+    } else {
+      setShapePlacing(true);
+    }
+  });
+
+  undoBtn.addEventListener('click', undo);
+  redoBtn.addEventListener('click', redo);
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!settingsOpen) return;
+    const t = e.target;
+    if (!(t && t.closest)) return;
+    if (t.closest('.dock') ||
+        t.closest('#colorModal') ||
+        t.closest('#confirmModal')) return;
+    closeSettings();
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (slidesOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSlidesOverview();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        animateCarouselTo(clampCarousel(Math.round(carouselPos) + dir), 380);
+      }
+      return;
+    }
+    if (e.target === sizeValue) return;
+    if (e.target === cpHex) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        cpHex.blur();
+        return;
+      }
+      if (e.key !== 'Escape') return;
+    }
+    if (e.key === 'Escape') {
+      if (boardSettingsDrawerOpen) {
+        e.preventDefault();
+        closeBoardSettingsDrawer();
+        return;
+      }
+      if (confirmOpen) {
+        e.preventDefault();
+        closeConfirm();
+        return;
+      }
+      if (popOpen) {
+        e.preventDefault();
+        dismissPop(false);
+        return;
+      }
+      if (shapePlacingActive) {
+        e.preventDefault();
+        setShapePlacing(false);
+        return;
+      }
+      if (tool === 'cursor' && (selectedStrokes.size || selDrag)) {
+        e.preventDefault();
+        clearSelection();
+        return;
+      }
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') &&
+        tool === 'cursor' && selectedStrokes.size > 0 &&
+        !confirmOpen && !popOpen) {
+      e.preventDefault();
+      deleteSelectedStrokes();
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+      e.preventDefault();
+      redo();
+    }
+  });
+
+  canvas.addEventListener('pointerdown', startStroke);
+  canvas.addEventListener('pointermove', extendStroke);
+  canvas.addEventListener('pointerup', endStroke);
+  canvas.addEventListener('pointercancel', endStroke);
+
+  canvas.addEventListener('pointermove', (e) => {
+    const p = pointerPos(e);
+    if (!drawing && tool === 'eraser') {
+      drawRing(p);
+    } else if (tool === 'cursor' && !selDrag) {
+      updateCursorStyle(p);
+    }
+  });
+  canvas.addEventListener('pointerleave', () => {
+    if (!drawing && !selDrag) clearRing();
+  });
+
+  canvas.addEventListener('selectstart', e => e.preventDefault());
+  canvas.addEventListener('dragstart', e => e.preventDefault());
+  document.addEventListener('contextmenu', e => {
+    if (e.target === canvas) e.preventDefault();
+  });
+
+  document.querySelectorAll('.dock button, .fab-dock button').forEach(btn => {
+    btn.addEventListener('click', () => btn.blur());
+  });
+
+  function handleViewportResize() {
+    finalizeIfDrawing();
+    dockFinalTop = null;
+    if (settingsOpen && settingsTool) {
+      const rect = dock.getBoundingClientRect();
+      const nextLeft = computeSettingsLeft(settingsTool, rect.width);
+      dock.style.left = Math.round(nextLeft) + 'px';
+      dock.style.setProperty('--dock-x', '0px');
+      dockFinalTop = dock.getBoundingClientRect().top;
+      positionPreview(dockFinalTop);
+      syncPreviewHorizontal();
+    } else {
+      dock.style.left = '50%';
+      dock.style.setProperty('--dock-x', '-50%');
+    }
+    resizeCanvas();
+    dismissPop(false);
+    if (slidesOpen && !slideDeleting) {
+      stopCarouselAnimation();
+      carouselPos = clampCarousel(Math.round(carouselPos));
+      commitCarousel();
+      renderSlideCards();
+    }
+  }
+
+  window.addEventListener('resize', handleViewportResize);
+  window.addEventListener('orientationchange', handleViewportResize);
+
+  buildDrawerBgSwatches();
+  syncDrawerUI();
+  initSlides();
+  resizeCanvas();
+  requestAnimationFrame(resizeCanvas);
+  updateHistoryButtons();
+  updateSliderFill();
+  updateFsIcon();
+})();
+</script>
+
+</body>
+</html>
