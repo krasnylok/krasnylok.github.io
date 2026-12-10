@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>board.</title>
 <style>
+  /* ---------- Встроенные шрифты ---------- */
+  @font-face {
+    font-family: 'LokraftNoto';
+    src: url('__LOKRAFT_NOTO_DATA__') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: 'LokraftType';
+    src: url('__LOKRAFT_TYPE_DATA__') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
   * {
     margin: 0;
     padding: 0;
@@ -15,7 +32,7 @@
   html, body {
     height: 100%;
     overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'LokraftNoto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     user-select: none;
     -webkit-user-select: none;
     -moz-user-select: none;
@@ -26,24 +43,6 @@
   body {
     background-color: #16171b;
     transition: background-color 0.36s ease;
-  }
-
-  #cursor-debug {
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 50;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(20, 20, 24, 0.82);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    pointer-events: none;
-    display: none;
-  }
-  body.cursor-tool-active #cursor-debug {
-    display: block;
   }
 
   /* ---------- Плавающая панель действий над выделением ---------- */
@@ -66,15 +65,18 @@
       0 10px 24px rgba(0, 0, 0, 0.1);
     opacity: 0;
     pointer-events: none;
-    transform: translate3d(-9999px, -9999px, 0) scale(0.92);
+    transform: scale(0.86);
+    transform-origin: 50% 100%;
     transition:
       opacity 0.16s ease,
-      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
   }
 
   .selection-bar.visible {
     opacity: 1;
     pointer-events: auto;
+    transform: scale(1);
   }
 
   .selection-bar button {
@@ -121,6 +123,14 @@
     pointer-events: none;
   }
 
+  .selection-bar .sel-divider {
+    width: 1px;
+    height: 20px;
+    margin: 0 1px;
+    background: rgba(0, 0, 0, 0.12);
+    flex: 0 0 auto;
+  }
+
   /* ---------- Сцена (сжимается по ширине при открытой панели настроек) ---------- */
   #scene {
     position: fixed;
@@ -162,31 +172,6 @@
     cursor: pointer;
   }
 
-  .scene-preview-badge {
-    position: fixed;
-    top: 14px;
-    left: 14px;
-    z-index: 12;
-    padding: 7px 14px;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #1a1a1a;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: none;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-6px);
-    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  body.board-settings-open .scene-preview-badge {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
   /* ---------- Правая панель настроек (плоская колонка, как доска — без отступов и теней) ---------- */
   .settings-drawer {
     position: fixed;
@@ -196,12 +181,12 @@
     width: clamp(276px, 30%, 420px);
     height: 100%;
     z-index: 11;
-    background: #ffffff;
+    background: var(--ui-bg);
     border: none;
-    border-left: 1px solid rgba(0, 0, 0, 0.08);
+    border-left: 1px solid var(--ui-line);
     border-radius: 0;
     box-shadow: none;
-    color: #1a1a1a;
+    color: var(--ui-ink);
     padding: 20px 20px 24px;
     display: flex;
     flex-direction: column;
@@ -214,7 +199,8 @@
     transform: translateX(100%);
     transition:
       opacity 0.24s ease,
-      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.2s ease;
   }
 
   body.board-settings-open .settings-drawer {
@@ -228,23 +214,23 @@
     align-items: center;
     justify-content: space-between;
     padding-bottom: 12px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid var(--ui-line);
   }
 
   .drawer-title {
     font-size: 17px;
     font-weight: 700;
     letter-spacing: 0.2px;
-    color: #1a1a1a;
+    color: var(--ui-ink);
   }
 
   .drawer-close {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    background: #ffffff;
-    color: #1a1a1a;
+    border: 1px solid var(--ui-line);
+    background: var(--ui-bg);
+    color: var(--ui-ink);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -252,13 +238,13 @@
     transition: background 0.16s ease, transform 0.14s ease;
   }
 
-  .drawer-close:hover { background: #f2f2f2; }
+  .drawer-close:hover { background: var(--ui-chip); }
   .drawer-close:active { transform: scale(0.9); }
   .drawer-close svg { width: 18px; height: 18px; }
 
   /* ---------- Пункты панели настроек (аккордеон) ---------- */
   .drawer-section {
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid var(--ui-line);
   }
 
   .drawer-section:last-child { border-bottom: none; }
@@ -267,7 +253,6 @@
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
     padding: 13px 0;
     background: none;
@@ -278,22 +263,28 @@
     border-radius: 10px;
   }
 
+  .drawer-section-head .drawer-section-title {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+
   .drawer-section-head:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 4px rgba(0, 0, 0, 0.5);
   }
 
   .drawer-section-title {
     font-size: 13.5px;
     font-weight: 700;
-    color: #1a1a1a;
+    color: var(--ui-ink);
     letter-spacing: 0.01em;
   }
 
   .drawer-section-head svg {
     width: 16px;
     height: 16px;
-    color: #9a9aa0;
+    color: var(--ui-ink-soft);
     flex-shrink: 0;
     pointer-events: none;
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -327,6 +318,26 @@
     gap: 10px;
   }
 
+  /* Переключатели: тумблер слева, подпись и подсказка — рядом справа */
+  .setting-switch-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .setting-switch-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .setting-switch-row .drawer-switch {
+    margin-top: 1px;
+  }
+
   /* Сегментированные кнопки (стиль сетки, пресеты темы) */
   .drawer-seg {
     display: flex;
@@ -337,9 +348,9 @@
     flex: 1;
     height: 34px;
     border-radius: 999px;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    background: #f2f2f2;
-    color: #1a1a1a;
+    border: 1px solid var(--ui-line);
+    background: var(--ui-chip);
+    color: var(--ui-ink);
     font-size: 12.5px;
     font-weight: 600;
     font-family: inherit;
@@ -348,17 +359,17 @@
     transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
   }
 
-  .drawer-seg-btn:hover { background: #eaeaea; }
+  .drawer-seg-btn:hover { filter: brightness(0.96); }
 
   .drawer-seg-btn.active {
-    background: #1a1a1a;
-    color: #ffffff;
-    border-color: #1a1a1a;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
   }
 
   .drawer-seg-btn:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 4px rgba(0, 0, 0, 0.5);
   }
 
   .drawer-seg-btn:disabled {
@@ -388,12 +399,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: #f2f2f2;
-    color: #55555a;
+    background: var(--ui-chip);
+    color: var(--ui-ink-soft);
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.02em;
-    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-family: 'LokraftType', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   }
 
   .theme-color-input {
@@ -419,8 +430,161 @@
 
   .setting-hint {
     font-size: 11px;
-    color: #8a8a90;
+    color: var(--ui-ink-soft);
     line-height: 1.35;
+  }
+
+  /* ---------- Бейдж BETA ---------- */
+  .beta-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    flex-shrink: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------- Дата в правом верхнем углу ---------- */
+  .date-badge {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: 14px;
+    z-index: 9;
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--dock-bg, rgba(255, 255, 255, 0.6));
+    backdrop-filter: blur(8px) saturate(1.2);
+    -webkit-backdrop-filter: blur(8px) saturate(1.2);
+    border: 1px solid var(--dock-border, rgba(0, 0, 0, 0.08));
+    color: var(--dock-ink, #1a1a1a);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: opacity 0.18s ease;
+  }
+
+  body.slides-mode .date-badge { opacity: 0; }
+
+  /* ---------- AOT: компактная всегда видимая панель ---------- */
+  .aot-bar {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    z-index: 9;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 999px;
+    background: var(--dock-bg, rgba(255, 255, 255, 0.6));
+    backdrop-filter: blur(8px) saturate(1.2);
+    -webkit-backdrop-filter: blur(8px) saturate(1.2);
+    border: 1px solid var(--dock-border, rgba(0, 0, 0, 0.08));
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 6px 20px rgba(0, 0, 0, 0.06);
+    transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .aot-bar[hidden] { display: none; }
+
+  .aot-bar.aot-left { left: 14px; }
+  .aot-bar.aot-center { left: 50%; transform: translateX(-50%); }
+  .aot-bar.aot-right { right: 14px; top: max(54px, calc(env(safe-area-inset-top) + 54px)); }
+
+  body.slides-mode .aot-bar {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .aot-bar button {
+    width: var(--aot-btn-size, 38px);
+    height: var(--aot-btn-size, 38px);
+    border: 1px solid transparent;
+    border-radius: 50%;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dock-ball, #ffffff);
+    color: var(--dock-ball-ink, #1a1a1a);
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.16s ease, color 0.16s ease;
+  }
+
+  .aot-bar button svg {
+    width: calc(var(--aot-btn-size, 38px) * 0.56);
+    height: calc(var(--aot-btn-size, 38px) * 0.56);
+    pointer-events: none;
+  }
+
+  .aot-bar button.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+
+  .aot-bar button:active { transform: scale(0.88); }
+  .aot-bar button:disabled { opacity: 0.3; cursor: default; }
+
+  /* ---------- Подмигивание нажатия ---------- */
+  .press-blink {
+    position: fixed;
+    z-index: 11;
+    width: 48px;
+    height: 48px;
+    margin: -24px 0 0 -24px;
+    border: 2px solid var(--accent, #1a1a1a);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: press-blink 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes press-blink {
+    from { transform: scale(0.35); opacity: 0.9; }
+    to { transform: scale(1.25); opacity: 0; }
+  }
+
+  /* ---------- Опасная кнопка в настройках ---------- */
+  .drawer-clear-data {
+    margin: 14px 16px 22px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(214, 61, 61, 0.35);
+    background: rgba(214, 61, 61, 0.1);
+    color: #d13b3b;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+
+  .drawer-clear-data:hover {
+    background: rgba(214, 61, 61, 0.16);
+    border-color: rgba(214, 61, 61, 0.5);
+  }
+
+  #themePresets {
+    flex-wrap: wrap;
+  }
+
+  #themePresets .theme-preset-btn {
+    flex: 1 1 calc(33.333% - 4px);
+    min-width: 0;
   }
 
   .setting-top {
@@ -433,7 +597,7 @@
   .setting-label {
     font-size: 13px;
     font-weight: 600;
-    color: #1a1a1a;
+    color: var(--ui-ink);
   }
 
   .setting-badge {
@@ -441,8 +605,8 @@
     height: 28px;
     padding: 0 10px;
     border-radius: 999px;
-    background: #f2f2f2;
-    color: #1a1a1a;
+    background: var(--ui-chip);
+    color: var(--ui-ink);
     font-size: 12px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -463,9 +627,9 @@
   }
 
   input.setting-badge:focus {
-    background: #ffffff;
-    color: #1a1a1a;
-    box-shadow: 0 0 0 2px #1a1a1a;
+    background: var(--ui-bg);
+    color: var(--ui-ink);
+    box-shadow: 0 0 0 2px var(--ui-ink);
   }
 
   /* ---------- Стилизованные ползунки (в стиле дока) ---------- */
@@ -491,10 +655,10 @@
     border-radius: 999px;
     background: linear-gradient(
       to right,
-      #1a1a1a 0%,
-      #1a1a1a var(--fill),
-      #e5e5e5 var(--fill),
-      #e5e5e5 100%
+      var(--ui-ink) 0%,
+      var(--ui-ink) var(--fill),
+      var(--ui-track) var(--fill),
+      var(--ui-track) 100%
     );
     transition: filter 0.15s ease;
   }
@@ -505,8 +669,8 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #1a1a1a;
-    border: 2px solid #ffffff;
+    background: var(--ui-ink);
+    border: 2px solid var(--ui-bg);
     margin-top: -6px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
     transition:
@@ -520,28 +684,28 @@
 
   .styled-slider:active::-webkit-slider-thumb {
     transform: scale(1.15);
-    background: #000000;
+    background: var(--ui-ink);
   }
 
   .styled-slider::-moz-range-track {
     height: 6px;
     border-radius: 999px;
-    background: #e5e5e5;
+    background: var(--ui-track);
     border: none;
   }
 
   .styled-slider::-moz-range-progress {
     height: 6px;
     border-radius: 999px;
-    background: #1a1a1a;
+    background: var(--ui-ink);
   }
 
   .styled-slider::-moz-range-thumb {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #1a1a1a;
-    border: 2px solid #ffffff;
+    background: var(--ui-ink);
+    border: 2px solid var(--ui-bg);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
     cursor: pointer;
     transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -571,8 +735,8 @@
   .drawer-swatch:active { transform: scale(0.9); }
 
   .drawer-swatch.active {
-    border-color: #1a1a1a;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1a1a1a;
+    border-color: var(--ui-ink);
+    box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 4px var(--ui-ink);
   }
 
   /* ---------- Переключатель в панели настроек ---------- */
@@ -581,7 +745,7 @@
     height: 26px;
     border-radius: 999px;
     border: 1px solid rgba(0, 0, 0, 0.12);
-    background: #e5e5e5;
+    background: var(--ui-track);
     cursor: pointer;
     padding: 0;
     position: relative;
@@ -602,8 +766,8 @@
   }
 
   .drawer-switch[aria-checked="true"] {
-    background: #1a1a1a;
-    border-color: #1a1a1a;
+    background: var(--accent);
+    border-color: var(--accent);
   }
 
   .drawer-switch[aria-checked="true"] .drawer-switch-knob {
@@ -612,7 +776,7 @@
 
   .drawer-switch:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 4px rgba(0, 0, 0, 0.5);
   }
 
   /* При открытой панели настроек доки остаются как в обычном режиме,
@@ -714,10 +878,10 @@
     display: block;
     width: 100%;
     height: 100%;
-    background-color: #ffffff;
+    background-color: var(--slides-bg, #ffffff);
     background-image:
-      linear-gradient(to right, rgba(18, 18, 22, 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(18, 18, 22, 0.08) 1px, transparent 1px);
+      linear-gradient(to right, var(--slides-grid, rgba(18, 18, 22, 0.08)) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--slides-grid, rgba(18, 18, 22, 0.08)) 1px, transparent 1px);
     background-size: var(--qs-grid, 25px) var(--qs-grid, 25px);
   }
 
@@ -836,7 +1000,24 @@
   }
 
   /* ---------- Нижний док и боковые доки (единый слой Z) ---------- */
-  :root { --dock-gap: 14px; }
+  :root {
+    --dock-gap: 14px;
+    --dock-btn-size: 48px;
+    --dock-icon-size: 24px;
+    --accent: #1a1a1a;
+    --accent-ink: #ffffff;
+    --ui-bg: #ffffff;
+    --ui-ink: #1a1a1a;
+    --ui-ink-soft: #6a6a70;
+    --ui-line: rgba(0, 0, 0, 0.08);
+    --ui-chip: #f2f2f2;
+    --ui-track: #e5e5e5;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 
   .dock {
     position: fixed;
@@ -845,7 +1026,8 @@
     --dock-x: -50%;
     --dock-y: 0px;
     --dock-scale: 1;
-    transform: translate3d(var(--dock-x), var(--dock-y), 0) scale(var(--dock-scale));
+    --dock-follow-x: 0px;
+    transform: translate3d(calc(var(--dock-x) + var(--dock-follow-x)), var(--dock-y), 0) scale(var(--dock-scale));
     padding: 8px;
     background: var(--dock-bg, rgba(255, 255, 255, 0.6));
     backdrop-filter: blur(8px) saturate(1.2);
@@ -880,6 +1062,75 @@
       0 20px 40px -12px rgba(0, 0, 0, 0.08);
   }
 
+  /* Сплошной док: во всю ширину экрана */
+  body.dock-solid .dock {
+    left: 0;
+    right: 0;
+    --dock-x: 0px;
+    transform: translate3d(var(--dock-follow-x), var(--dock-y), 0) scale(var(--dock-scale));
+    border-radius: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.04), 0 -6px 20px rgba(0, 0, 0, 0.05);
+  }
+
+  body.dock-solid .dock.settings-mode {
+    border-radius: 30px 30px 0 0;
+  }
+
+  /* Положение дока: сверху */
+  body.dock-top .dock {
+    top: 0;
+    bottom: auto;
+    border-radius: 0 0 26px 26px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
+  }
+
+  body.dock-top .dock.settings-mode {
+    border-radius: 0 0 30px 30px;
+  }
+
+  body.dock-top.dock-solid .dock {
+    border-radius: 0;
+  }
+
+  body.dock-top .dock.hidden {
+    --dock-y: calc(-100% - 40px);
+  }
+
+  /* Положение «Вверху»: боковые доки и подсказки тоже переезжают наверх */
+  body.dock-top .fab-dock {
+    top: 0;
+    bottom: auto;
+    border-radius: 0 0 26px 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
+  }
+
+  html body.dock-top .fab-dock.corner-right {
+    left: auto;
+    right: 0;
+    border-radius: 0 0 0 26px;
+  }
+
+  body.dock-top .fab-dock.hidden {
+    transform: translateY(calc(-100% - 40px));
+  }
+
+  body.dock-top.dock-grouped .fab-dock,
+  body.dock-top.dock-grouped .fab-dock.corner-right,
+  body.dock-top.dock-solid .fab-dock,
+  body.dock-top.dock-solid .fab-dock.corner-right {
+    transform: translateY(calc(-100% - 40px));
+  }
+
+  body.dock-top .shape-prompt {
+    top: 14px;
+    bottom: auto;
+    transform: translateX(-50%) translateY(calc(-100% - 40px));
+  }
+
+  body.dock-top.shape-placing-mode .shape-prompt {
+    transform: translateX(-50%) translateY(0);
+  }
+
   body.dock-blur-off .dock,
   body.dock-blur-off .fab-dock {
     backdrop-filter: none;
@@ -891,12 +1142,55 @@
     transition: opacity 0.18s ease;
   }
 
+  /* Группировка дока: боковые доки прячутся, их кнопки встают
+     в левый и правый сектор центрального дока */
+  body.dock-grouped .fab-dock,
+  body.dock-grouped .fab-dock.corner-right {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(calc(100% + 40px));
+    left: 50%;
+    right: auto;
+    margin-left: -200px;
+  }
+
+  body.dock-grouped .fab-dock .divider {
+    display: none;
+  }
+
+  /* Сплошной док: боковые доки не нужны — всё уже в основной */
+  body.dock-solid .fab-dock,
+  body.dock-solid .fab-dock.corner-right {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(calc(100% + 40px));
+  }
+
+  /* При группировке/сплошном док расширяется до экрана,
+     чтобы секторы разошлись к краям */
+  body.dock-grouped .dock:not(.settings-mode),
+  body.dock-solid .dock:not(.settings-mode) {
+    min-width: min(96vw, 760px);
+  }
+
+  /* [hidden] прячет строку и при display:flex */
+  [hidden] { display: none !important; }
+
   .dock.settings-mode {
     border-radius: 30px;
   }
 
   body:not(.dock-unpinned) .dock.settings-mode {
     border-radius: 30px 30px 0 0;
+  }
+
+  /* Док сверху: настройки раскрываются вниз, поэтому скругляются нижние углы */
+  body.dock-top:not(.dock-unpinned) .dock.settings-mode {
+    border-radius: 0 0 30px 30px;
+  }
+
+  body.dock-top.dock-solid .dock.settings-mode {
+    border-radius: 0;
   }
 
   .dock.hidden {
@@ -912,7 +1206,7 @@
     padding: 8px;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: calc(var(--dock-btn-size) * 0.104);
     background: var(--dock-bg, rgba(255, 255, 255, 0.6));
     backdrop-filter: blur(8px) saturate(1.2);
     -webkit-backdrop-filter: blur(8px) saturate(1.2);
@@ -952,10 +1246,10 @@
   }
 
   .fab-dock button {
-    width: 48px;
-    height: 48px;
+    width: var(--dock-btn-size, 48px);
+    height: var(--dock-btn-size, 48px);
     border: 1px solid transparent;
-    background: var(--dock-btn-bg, #ffffff);
+    background: var(--dock-ball, #ffffff);
     border-radius: 50%;
     cursor: pointer;
     display: flex;
@@ -966,7 +1260,7 @@
       background 0.18s ease,
       color 0.18s ease,
       border-color 0.18s ease;
-    color: var(--dock-ink, #1a1a1a);
+    color: var(--dock-ball-ink, var(--dock-ink, #1a1a1a));
     padding: 0;
     outline: none;
     touch-action: manipulation;
@@ -976,8 +1270,8 @@
 
   .fab-dock button:focus, .fab-dock button:focus-visible { outline: none; }
   .fab-dock button svg {
-    width: 24px;
-    height: 24px;
+    width: var(--dock-icon-size, 24px);
+    height: var(--dock-icon-size, 24px);
     pointer-events: none;
   }
   .fab-dock button:active {
@@ -988,7 +1282,7 @@
       color 0.18s ease,
       border-color 0.18s ease;
   }
-  .fab-dock button:disabled { opacity: 0.3; cursor: default; background: var(--dock-btn-bg, #ffffff); }
+  .fab-dock button:disabled { opacity: 0.3; cursor: default; background: var(--dock-ball, #ffffff); }
   .fab-dock button:disabled:active { transform: none; }
 
   .fab-dock.corner-right {
@@ -1016,7 +1310,7 @@
   .tools {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: calc(var(--dock-btn-size) * 0.104);
     transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     white-space: nowrap;
     opacity: 1;
@@ -1034,11 +1328,43 @@
 
   .tools .divider {
     width: 1px;
-    height: 30px;
-    background: rgba(0, 0, 0, 0.12);
+    height: calc(var(--dock-btn-size) * 0.625);
+    background: var(--dock-divider, rgba(0, 0, 0, 0.12));
     margin: 0 3px;
     flex-shrink: 0;
     border-radius: 1px;
+  }
+
+  /* Секторы дока: левый док — слева, центр — посередине, правый — справа */
+  .dock-sector {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--dock-btn-size) * 0.104);
+    flex-shrink: 0;
+  }
+
+  .dock-sector-left { display: none; }
+  .dock-sector-right { display: none; }
+
+  body.dock-grouped .dock-sector-left,
+  body.dock-grouped .dock-sector-right,
+  body.dock-solid:not(.dock-grouped) .dock-sector-left,
+  body.dock-solid:not(.dock-grouped) .dock-sector-right {
+    display: flex;
+  }
+
+  body.dock-grouped .tools,
+  body.dock-solid .tools {
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: space-between;
+  }
+
+  /* При группировке/сплошном док расширяется до экрана,
+     чтобы секторы разошлись к краям */
+  body.dock-grouped .dock:not(.settings-mode),
+  body.dock-solid .dock:not(.settings-mode) {
+    min-width: min(96vw, 760px);
   }
 
   .settings-content {
@@ -1108,14 +1434,14 @@
     gap: 5px;
     font-size: 12px;
     font-weight: 600;
-    background: #f2f2f2 !important;
-    color: #1a1a1a !important;
+    background: var(--dock-ball, #f2f2f2) !important;
+    color: var(--dock-ball-ink, #1a1a1a) !important;
     border: 1px solid transparent !important;
   }
 
   .shape-choice-btn.active {
-    background: #1a1a1a !important;
-    color: #ffffff !important;
+    background: var(--dock-active-bg, #1a1a1a) !important;
+    color: var(--dock-active-ink, #ffffff) !important;
   }
 
   .shape-choice-btn svg {
@@ -1124,11 +1450,93 @@
     flex-shrink: 0;
   }
 
+  /* ---------- Волшебная палочка ---------- */
+  .wand-picker {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .dock.wand-settings .wand-picker {
+    display: flex;
+  }
+
+  .dock.wand-settings .settings-content {
+    width: 268px;
+  }
+
+  .dock.wand-settings #sizeRow {
+    display: none;
+  }
+
+  .dock.wand-settings .colors {
+    display: flex;
+  }
+
+  .wand-style-btn {
+    flex: 1 1 calc(33.333% - 4px);
+    min-width: 0;
+    height: 34px !important;
+    border-radius: 999px !important;
+    padding: 0 8px !important;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--dock-ball, #f2f2f2) !important;
+    color: var(--dock-ball-ink, #1a1a1a) !important;
+    border: 1px solid transparent !important;
+    white-space: nowrap;
+  }
+
+  .wand-style-btn.active {
+    background: var(--dock-active-bg, #1a1a1a) !important;
+    color: var(--dock-active-ink, #ffffff) !important;
+  }
+
+  .dock .settings-content .wand-opacity-row {
+    display: none;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    height: 32px;
+  }
+
+  .dock.wand-settings .wand-opacity-row {
+    display: flex;
+  }
+
+  .wand-opacity-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--dock-ball-ink, var(--dock-ink, #1a1a1a));
+    flex-shrink: 0;
+  }
+
+  .wand-opacity-row input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    margin: 0;
+    --fill: 40%;
+    cursor: pointer;
+    accent-color: var(--dock-ball-ink, #1a1a1a);
+  }
+
+  .wand-opacity-val {
+    width: 42px;
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--dock-ball-ink, var(--dock-ink, #1a1a1a));
+  }
+
   .dock button {
-    width: 48px;
-    height: 48px;
+    width: var(--dock-btn-size, 48px);
+    height: var(--dock-btn-size, 48px);
     border: 1px solid transparent;
-    background: var(--dock-btn-bg, #ffffff);
+    background: var(--dock-ball, #ffffff);
     border-radius: 50%;
     cursor: pointer;
     display: flex;
@@ -1139,7 +1547,7 @@
       background 0.18s ease,
       color 0.18s ease,
       border-color 0.18s ease;
-    color: var(--dock-ink, #1a1a1a);
+    color: var(--dock-ball-ink, var(--dock-ink, #1a1a1a));
     padding: 0;
     outline: none;
     touch-action: manipulation;
@@ -1151,14 +1559,14 @@
   .dock button:focus-visible { outline: none; }
 
   .dock button svg {
-    width: 24px;
-    height: 24px;
+    width: var(--dock-icon-size, 24px);
+    height: var(--dock-icon-size, 24px);
     pointer-events: none;
   }
 
   .dock #eraserBtn svg {
-    width: 30px;
-    height: 30px;
+    width: calc(var(--dock-icon-size, 24px) * 1.25);
+    height: calc(var(--dock-icon-size, 24px) * 1.25);
   }
 
   .dock button.active {
@@ -1170,7 +1578,7 @@
   .dock button:disabled {
     opacity: 0.3;
     cursor: default;
-    background: var(--dock-btn-bg, #ffffff);
+    background: var(--dock-ball, #ffffff);
   }
 
   .dock button:active {
@@ -1190,11 +1598,11 @@
     flex-shrink: 0;
     border: none;
     border-radius: 999px;
-    background: var(--dock-btn-bg, #f2f2f2);
+    background: var(--dock-ball, #ffffff);
     text-align: center;
     font-size: 13px;
     font-weight: 700;
-    color: var(--dock-ink, #1a1a1a);
+    color: var(--dock-ball-ink, var(--dock-ink, #1a1a1a));
     padding: 0;
     outline: none;
     font-variant-numeric: tabular-nums;
@@ -1208,8 +1616,8 @@
   }
 
   .size-value:focus {
-    background: var(--dock-btn-bg, #ffffff);
-    box-shadow: 0 0 0 2px var(--dock-ink, #1a1a1a);
+    background: var(--dock-bg-solid, #ffffff);
+    box-shadow: 0 0 0 2px var(--dock-ball-ink, var(--dock-ink, #1a1a1a));
   }
 
   .size-value::-webkit-outer-spin-button,
@@ -1237,10 +1645,10 @@
     border-radius: 999px;
     background:
       linear-gradient(to right,
-        #1a1a1a 0%,
-        #1a1a1a var(--fill),
-        #e5e5e5 var(--fill),
-        #e5e5e5 100%);
+        var(--dock-ball-ink, #1a1a1a) 0%,
+        var(--dock-ball-ink, #1a1a1a) var(--fill),
+        var(--dock-ball-soft, rgba(0, 0, 0, 0.18)) var(--fill),
+        var(--dock-ball-soft, rgba(0, 0, 0, 0.18)) 100%);
   }
 
   .settings-row input[type="range"]::-webkit-slider-thumb {
@@ -1248,8 +1656,8 @@
     appearance: none;
     width: 18px;
     height: 18px;
-    background: #1a1a1a;
-    border: 2px solid #ffffff;
+    background: var(--dock-ball-ink, #1a1a1a);
+    border: 2px solid var(--dock-bg-solid, #ffffff);
     border-radius: 50%;
     margin-top: -6px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
@@ -1258,18 +1666,17 @@
 
   .settings-row input[type="range"]:active::-webkit-slider-thumb {
     transform: scale(1.15);
-    background: #000000;
   }
 
   .settings-row input[type="range"]::-moz-range-track {
     height: 6px;
-    background: #e5e5e5;
+    background: var(--dock-ball-soft, rgba(0, 0, 0, 0.18));
     border-radius: 999px;
     border: none;
   }
 
   .settings-row input[type="range"]::-moz-range-progress {
-    background: #1a1a1a;
+    background: var(--dock-ball-ink, #1a1a1a);
     height: 6px;
     border-radius: 999px;
   }
@@ -1277,8 +1684,8 @@
   .settings-row input[type="range"]::-moz-range-thumb {
     width: 18px;
     height: 18px;
-    background: #1a1a1a;
-    border: 2px solid #ffffff;
+    background: var(--dock-ball-ink, #1a1a1a);
+    border: 2px solid var(--dock-bg-solid, #ffffff);
     border-radius: 50%;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
     cursor: pointer;
@@ -1527,10 +1934,10 @@
     display: block;
     width: 100%;
     height: 100%;
-    background-color: #ffffff;
+    background-color: var(--slides-bg, #ffffff);
     background-image:
-      linear-gradient(to right, rgba(18, 18, 22, 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(18, 18, 22, 0.08) 1px, transparent 1px);
+      linear-gradient(to right, var(--slides-grid, rgba(18, 18, 22, 0.08)) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--slides-grid, rgba(18, 18, 22, 0.08)) 1px, transparent 1px);
     background-size: var(--slide-grid, 25px) var(--slide-grid, 25px);
     pointer-events: none;
   }
@@ -1646,7 +2053,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: calc(20px + 10vh) 20px 20px;
+    overflow-y: auto;
   }
 
   .color-modal[hidden] { display: none; }
@@ -1720,7 +2128,7 @@
   }
 
   .cp-hex {
-    font-family: inherit;
+    font-family: 'LokraftType', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.4px;
@@ -1788,6 +2196,99 @@
     pointer-events: none;
   }
 
+  .cp-examples {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    padding: 0 2px;
+  }
+
+  .cp-example {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+
+  .cp-example:hover { transform: scale(1.1); }
+
+  .cp-example.active {
+    border-color: #ffffff;
+    transform: scale(1.08);
+  }
+
+  /* ---------- Пикер темы ---------- */
+  .theme-picker-open {
+    width: 100%;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid var(--ui-line);
+    background: var(--ui-chip);
+    color: var(--ui-ink);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.16s ease, background 0.16s ease;
+  }
+
+  .theme-picker-open:hover { filter: brightness(0.96); }
+
+  .theme-target-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .theme-target {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+
+  .theme-target:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .theme-target .tt-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.24),
+      0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .theme-target .tt-name {
+    flex: 1;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .theme-target .tt-hex {
+    font-family: 'LokraftType', ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.58);
+  }
+
   .cm-actions {
     display: flex;
     gap: 8px;
@@ -1816,11 +2317,11 @@
   .cm-cancel:hover { background: #36363c; }
 
   .cm-save {
-    background: #ffffff;
-    color: #1a1a1a;
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 
-  .cm-save:hover { background: #f2f2f2; }
+  .cm-save:hover { filter: brightness(1.1); }
 
   @media (max-width: 760px) {
     .settings-drawer {
@@ -1852,10 +2353,12 @@
     .dock { padding: 10px; }
     .dock.settings-mode { border-radius: 36px; }
     body:not(.dock-unpinned) .dock.settings-mode { border-radius: 36px 36px 0 0; }
-    .dock button { width: 60px; height: 60px; }
-    .dock button svg { width: 30px; height: 30px; }
-    .dock #eraserBtn svg { width: 36px; height: 36px; }
-    .tools .divider { height: 38px; }
+    body.dock-top:not(.dock-unpinned) .dock.settings-mode { border-radius: 0 0 36px 36px; }
+    body.dock-top.dock-solid .dock.settings-mode { border-radius: 0; }
+    .dock button { width: var(--dock-btn-size); height: var(--dock-btn-size); }
+    .dock button svg { width: var(--dock-icon-size); height: var(--dock-icon-size); }
+    .dock #eraserBtn svg { width: calc(var(--dock-icon-size) * 1.25); height: calc(var(--dock-icon-size) * 1.25); }
+    .tools .divider { height: calc(var(--dock-btn-size) * 0.625); }
     .dock.settings-mode .tools { top: 10px; left: 10px; }
     .settings-content { top: 10px; left: 10px; width: 280px; gap: 10px; }
     .settings-row { height: 40px; }
@@ -1878,8 +2381,8 @@
     .cp-dot { width: 20px; height: 20px; border-width: 3px; }
     .cm-btn { height: 48px; font-size: 15px; border-radius: 999px; }
     .fab-dock { padding: 10px; }
-    .fab-dock button { width: 60px; height: 60px; }
-    .fab-dock button svg { width: 30px; height: 30px; }
+    .fab-dock button { width: var(--dock-btn-size); height: var(--dock-btn-size); }
+    .fab-dock button svg { width: var(--dock-icon-size); height: var(--dock-icon-size); }
   }
 
   @media (max-width: 480px) {
@@ -1887,13 +2390,16 @@
     .dock { padding: 6px; }
     .dock.settings-mode { border-radius: 26px; }
     body:not(.dock-unpinned) .dock.settings-mode { border-radius: 26px 26px 0 0; }
-    .dock button { width: 42px; height: 42px; }
-    .dock button svg { width: 21px; height: 21px; }
-    .dock #eraserBtn svg { width: 25px; height: 25px; }
-    .tools .divider { height: 24px; }
+    .dock button { width: var(--dock-btn-size); height: var(--dock-btn-size); }
+    .dock button svg { width: var(--dock-icon-size); height: var(--dock-icon-size); }
+    .dock #eraserBtn svg { width: calc(var(--dock-icon-size) * 1.25); height: calc(var(--dock-icon-size) * 1.25); }
+    .tools .divider { height: calc(var(--dock-btn-size) * 0.625); }
     .dock.settings-mode .tools { top: 6px; left: 6px; }
     .settings-content { top: 6px; left: 6px; width: 182px; gap: 6px; }
     .dock.shapes-settings .settings-content { width: 224px; }
+    .dock.wand-settings .settings-content { width: 232px; }
+    .wand-style-btn { font-size: 11px; padding: 0 6px !important; }
+    body.dock-top:not(.dock-unpinned) .dock.settings-mode { border-radius: 0 0 26px 26px; }
     .settings-row { height: 28px; }
     .size-value { width: 38px; height: 28px; font-size: 12px; border-radius: 999px; }
     .colors { height: 26px; }
@@ -1914,8 +2420,8 @@
     .cp-dot { width: 14px; height: 14px; border-width: 2px; }
     .cm-btn { height: 38px; font-size: 12.5px; border-radius: 999px; }
     .fab-dock { padding: 6px; }
-    .fab-dock button { width: 42px; height: 42px; }
-    .fab-dock button svg { width: 21px; height: 21px; }
+    .fab-dock button { width: var(--dock-btn-size); height: var(--dock-btn-size); }
+    .fab-dock button svg { width: var(--dock-icon-size); height: var(--dock-icon-size); }
 
     .slides-topbar { top: max(12px, env(safe-area-inset-top)); padding: 0 14px; }
     .slides-title { padding: 0; font-size: 13px; }
@@ -1929,9 +2435,65 @@
 </head>
 <body>
 
-<div id="cursor-debug">Курсор готов</div>
+<div class="date-badge" id="dateBadge" aria-hidden="true"></div>
+
+<div class="aot-bar aot-center" id="aotBar" hidden aria-label="AOT">
+  <button type="button" id="aotPenBtn" title="Ручка" aria-label="Ручка">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+    </svg>
+  </button>
+  <button type="button" id="aotEraserBtn" title="Ластик" aria-label="Ластик">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="rotate(-45 12 12)">
+        <rect x="4.5" y="9" width="15" height="6" rx="2"/>
+        <line x1="10" y1="9" x2="10" y2="15"/>
+      </g>
+    </svg>
+  </button>
+  <button type="button" id="aotUndoBtn" title="Отменить" aria-label="Отменить" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 4.5 3.5 9.5l5 5"/>
+      <path d="M3.5 9.5H14a6 6 0 0 1 0 12h-4"/>
+    </svg>
+  </button>
+  <button type="button" id="aotRedoBtn" title="Вернуть" aria-label="Вернуть" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15.5 4.5l5 5-5 5"/>
+      <path d="M20.5 9.5H10a6 6 0 0 0 0 12h4"/>
+    </svg>
+  </button>
+</div>
 
 <div class="selection-bar" id="selectionBar" aria-label="Действия со штрихом">
+  <button type="button" id="selCopyBtn" title="Копировать" aria-label="Копировать">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/>
+      <path d="M15.5 8.5V5.8a2.3 2.3 0 0 0-2.3-2.3H5.8a2.3 2.3 0 0 0-2.3 2.3v7.4a2.3 2.3 0 0 0 2.3 2.3h2.7"/>
+    </svg>
+  </button>
+  <button type="button" id="selPasteBtn" title="Вставить" aria-label="Вставить">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="4" width="14" height="16.5" rx="2.5"/>
+      <rect x="8.5" y="2.5" width="7" height="4" rx="1.4"/>
+      <path d="M8.5 11h7M8.5 14.5h5"/>
+    </svg>
+  </button>
+  <button type="button" id="selDuplicateBtn" title="Дублировать" aria-label="Дублировать">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/>
+      <path d="M15.5 8.5V5.8a2.3 2.3 0 0 0-2.3-2.3H5.8a2.3 2.3 0 0 0-2.3 2.3v7.4a2.3 2.3 0 0 0 2.3 2.3h2.7"/>
+      <path d="M14.5 11.7v5.6M11.7 14.5h5.6"/>
+    </svg>
+  </button>
+  <span class="sel-divider" aria-hidden="true"></span>
   <button type="button" class="sel-delete" id="selDeleteBtn" title="Удалить" aria-label="Удалить">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1956,12 +2518,6 @@
   </button>
 </div>
 
-<div class="shape-prompt" id="shapePrompt">
-  Чтобы начертить фигуру, зажмите стилус на нужной позиции фигуры и отведите от неё — так задаются и размер, и поворот
-</div>
-
-<div class="scene-preview-badge" id="scenePreviewBadge">Предпросмотр — нажмите, чтобы закрыть</div>
-
 <div id="scene">
   <canvas id="grid"></canvas>
   <canvas id="board"></canvas>
@@ -1983,6 +2539,9 @@
   <section class="drawer-section open" id="drawerSecGrid">
     <button type="button" class="drawer-section-head" aria-expanded="true" aria-controls="drawerSecGridBody">
       <span class="drawer-section-title">Сетка</span>
+      <span role="button" tabindex="0" class="drawer-switch section-switch" id="drawerGridToggle" aria-checked="true" aria-label="Показ сетки" title="Показ сетки">
+        <span class="drawer-switch-knob"></span>
+      </span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 9l6 6 6-6"/>
       </svg>
@@ -1992,42 +2551,34 @@
         <div class="drawer-section-inner">
           <div class="setting-block">
             <div class="setting-top">
-              <span class="setting-label">Показ сетки</span>
-              <button type="button" class="drawer-switch" id="drawerGridToggle" role="switch" aria-checked="true" aria-label="Показ сетки">
-                <span class="drawer-switch-knob"></span>
-              </button>
+              <span class="setting-label">Вертикальный шаг</span>
+              <span class="setting-badge" id="drawerGridStepYVal">38 px</span>
             </div>
+            <input type="range" class="styled-slider" id="drawerGridStepYSlider" min="10" max="80" value="38">
           </div>
 
           <div class="setting-block">
             <div class="setting-top">
-              <span class="setting-label">Шаг по вертикали</span>
-              <span class="setting-badge" id="drawerGridStepYVal">25 px</span>
+              <span class="setting-label">Горизонтальный шаг</span>
+              <span class="setting-badge" id="drawerGridStepXVal">38 px</span>
             </div>
-            <input type="range" class="styled-slider" id="drawerGridStepYSlider" min="10" max="80" value="25">
+            <input type="range" class="styled-slider" id="drawerGridStepXSlider" min="10" max="80" value="38">
           </div>
 
           <div class="setting-block">
             <div class="setting-top">
-              <span class="setting-label">Шаг по горизонтали</span>
-              <span class="setting-badge" id="drawerGridStepXVal">25 px</span>
-            </div>
-            <input type="range" class="styled-slider" id="drawerGridStepXSlider" min="10" max="80" value="25">
-          </div>
-
-          <div class="setting-block">
-            <div class="setting-top">
-              <span class="setting-label">Стиль сетки</span>
+              <span class="setting-label">Вид сетки</span>
             </div>
             <div class="drawer-seg" id="drawerGridStyleSeg">
               <button type="button" class="drawer-seg-btn drawer-grid-style-btn active" data-style="lines">Линии</button>
               <button type="button" class="drawer-seg-btn drawer-grid-style-btn" data-style="dots">Точки</button>
+              <button type="button" class="drawer-seg-btn drawer-grid-style-btn" data-style="cross">Крестики</button>
             </div>
           </div>
 
           <div class="setting-block">
             <div class="setting-top">
-              <span class="setting-label">Толщина линий</span>
+              <span class="setting-label">Толщина</span>
               <span class="setting-badge" id="drawerGridThickVal">1 px</span>
             </div>
             <input type="range" class="styled-slider" id="drawerGridThickSlider" min="1" max="4" value="1">
@@ -2035,27 +2586,20 @@
 
           <div class="setting-block">
             <div class="setting-top">
-              <span class="setting-label">Яркость сетки</span>
+              <span class="setting-label">Интенсивность сетки</span>
               <span class="setting-badge" id="drawerGridAlphaVal">8%</span>
             </div>
             <input type="range" class="styled-slider" id="drawerGridAlphaSlider" min="0" max="40" value="8">
-          </div>
-
-          <div class="setting-block">
-            <div class="setting-top">
-              <span class="setting-label">Цвет фона</span>
-            </div>
-            <div class="drawer-colors" id="drawerBgColors"></div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Пункт: Сглаживание -->
+  <!-- Пункт: Карандаш -->
   <section class="drawer-section" id="drawerSecSmooth">
     <button type="button" class="drawer-section-head" aria-expanded="false" aria-controls="drawerSecSmoothBody">
-      <span class="drawer-section-title">Сглаживание</span>
+      <span class="drawer-section-title">Карандаш</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 9l6 6 6-6"/>
       </svg>
@@ -2065,10 +2609,48 @@
         <div class="drawer-section-inner">
           <div class="setting-block">
             <div class="setting-top">
-              <span class="setting-label">Сглаживание штриха</span>
-              <span class="setting-badge" id="drawerSmoothVal">15 ms</span>
+              <span class="setting-label">Сглаживание</span>
+              <span class="setting-badge" id="drawerSmoothVal">50%</span>
             </div>
-            <input type="range" class="styled-slider" id="drawerSmoothSlider" min="0" max="60" value="15">
+            <input type="range" class="styled-slider" id="drawerSmoothSlider" min="0" max="100" value="50">
+          </div>
+
+          <div class="setting-block setting-switch-row">
+            <button type="button" class="drawer-switch" id="drawerStrokeHighlight" role="switch" aria-checked="true" aria-label="Подсветка штрихов">
+              <span class="drawer-switch-knob"></span>
+            </button>
+            <div class="setting-switch-text">
+              <span class="setting-label">Подсветка штрихов</span>
+              <span class="setting-hint">Короткая вспышка вокруг нового объекта</span>
+            </div>
+          </div>
+
+          <div class="setting-block setting-switch-row">
+            <button type="button" class="drawer-switch" id="drawerErasePalm" role="switch" aria-checked="true" aria-label="Стирать ладонью">
+              <span class="drawer-switch-knob"></span>
+            </button>
+            <div class="setting-switch-text">
+              <span class="setting-label">Стирать ладонью</span>
+              <span class="setting-hint">Широкое касание ладони временно включает ластик</span>
+            </div>
+          </div>
+
+          <div class="setting-block setting-switch-row">
+            <button type="button" class="drawer-switch" id="drawerBlinkPress" role="switch" aria-checked="false" aria-label="Подмигивать нажатия">
+              <span class="drawer-switch-knob"></span>
+            </button>
+            <div class="setting-switch-text">
+              <span class="setting-label">Подмигивать нажатия</span>
+              <span class="setting-hint">Контурный круг вокруг точки касания</span>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Экспериментальные режимы</span>
+              <span class="beta-badge">BETA</span>
+            </div>
+            <div class="setting-hint">Скоро: новые способы рисования. Функции в разработке.</div>
           </div>
         </div>
       </div>
@@ -2086,34 +2668,72 @@
     <div class="drawer-section-body" id="drawerSecDockBody">
       <div class="drawer-section-clip">
         <div class="drawer-section-inner">
-          <div class="setting-block">
-            <div class="setting-top">
-              <span class="setting-label">Прикрепить док</span>
-              <button type="button" class="drawer-switch" id="drawerDockPin" role="switch" aria-checked="true" aria-label="Прикрепить док">
-                <span class="drawer-switch-knob"></span>
-              </button>
+          <div class="setting-block setting-switch-row">
+            <button type="button" class="drawer-switch" id="drawerDockAutoHide" role="switch" aria-checked="true" aria-label="Скрывать при рисовании">
+              <span class="drawer-switch-knob"></span>
+            </button>
+            <div class="setting-switch-text">
+              <span class="setting-label">Скрывать при рисовании</span>
+              <span class="setting-hint">Док убирается, пока вы рисуете</span>
             </div>
-            <div class="setting-hint">Все доки прижаты к нижнему краю экрана</div>
+          </div>
+
+          <div class="setting-block setting-switch-row">
+            <button type="button" class="drawer-switch" id="drawerDockGroup" role="switch" aria-checked="false" aria-label="Группировать кнопки">
+              <span class="drawer-switch-knob"></span>
+            </button>
+            <div class="setting-switch-text">
+              <span class="setting-label">Группировать кнопки</span>
+              <span class="setting-hint">Кнопки боковых доков переходят в основной</span>
+            </div>
           </div>
 
           <div class="setting-block">
             <div class="setting-top">
-              <span class="setting-label">Размытие</span>
-              <button type="button" class="drawer-switch" id="drawerDockBlur" role="switch" aria-checked="true" aria-label="Размытие под доками">
-                <span class="drawer-switch-knob"></span>
-              </button>
+              <span class="setting-label">Положение дока</span>
             </div>
-            <div class="setting-hint">Размытие фона, просвечивающего сквозь доки</div>
+            <div class="drawer-seg" id="drawerDockPosSeg">
+              <button type="button" class="drawer-seg-btn drawer-dock-pos-btn active" data-pos="bottom">Внизу</button>
+              <button type="button" class="drawer-seg-btn drawer-dock-pos-btn" data-pos="top">Вверху</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Размер доков</span>
+              <span class="setting-badge" id="drawerDockSizeVal">100%</span>
+            </div>
+            <input type="range" class="styled-slider" id="drawerDockSizeSlider" min="70" max="130" value="100">
+          </div>
+
+          <div class="setting-block setting-switch-row">
+            <button type="button" class="drawer-switch" id="drawerFollowToggle" role="switch" aria-checked="false" aria-label="Следовать">
+              <span class="drawer-switch-knob"></span>
+            </button>
+            <div class="setting-switch-text">
+              <span class="setting-label">Следовать <span class="beta-badge">BETA</span></span>
+              <span class="setting-hint">Док едет к месту касания и возвращается через 10 секунд</span>
+            </div>
+          </div>
+
+          <div class="setting-block setting-switch-row">
+            <button type="button" class="drawer-switch" id="drawerDockBlur" role="switch" aria-checked="true" aria-label="Размытие фона">
+              <span class="drawer-switch-knob"></span>
+            </button>
+            <div class="setting-switch-text">
+              <span class="setting-label">Размытие фона</span>
+              <span class="setting-hint">Фон под доками становится размытым</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Пункт: Тема -->
+  <!-- Пункт: Внешний вид -->
   <section class="drawer-section" id="drawerSecTheme">
     <button type="button" class="drawer-section-head" aria-expanded="false" aria-controls="drawerSecThemeBody">
-      <span class="drawer-section-title">Тема</span>
+      <span class="drawer-section-title">Внешний вид</span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 9l6 6 6-6"/>
       </svg>
@@ -2123,16 +2743,47 @@
         <div class="drawer-section-inner">
           <div class="setting-block">
             <div class="drawer-seg" id="themePresets">
+              <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="auto">Авто</button>
               <button type="button" class="drawer-seg-btn theme-preset-btn active" data-theme="light">Светлая</button>
               <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="gray">Серая</button>
               <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="dark">Тёмная</button>
+              <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="yinyang">Инь-янь</button>
               <button type="button" class="drawer-seg-btn theme-preset-btn" data-theme="custom">Своя</button>
             </div>
           </div>
 
           <div class="setting-block">
+            <div class="setting-switch-row">
+              <button type="button" class="drawer-switch" id="drawerMonoToggle" role="switch" aria-checked="false" aria-label="Одноцвет">
+                <span class="drawer-switch-knob"></span>
+              </button>
+              <div class="setting-switch-text">
+                <span class="setting-label">Одноцвет</span>
+                <span class="setting-hint">Один цвет для фона, дока и акцента; сетка белая</span>
+              </div>
+            </div>
+            <div class="theme-color-row" id="monoColorRow" hidden>
+              <span class="setting-label">Цвет</span>
+              <div class="theme-color-right">
+                <span class="setting-hex" id="monoHex">#1A1A1A</span>
+                <input type="color" class="theme-color-input" id="monoColor" value="#1a1a1a" aria-label="Цвет одноцвета">
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="theme-color-row">
+              <span class="setting-label">Акцентный цвет</span>
+              <div class="theme-color-right">
+                <span class="setting-hex" id="themeAccentHex">#1A1A1A</span>
+                <input type="color" class="theme-color-input" id="themeAccentColor" value="#1a1a1a" aria-label="Акцентный цвет">
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-block" id="customThemeBlock" hidden>
             <div class="setting-top">
-              <span class="setting-label">Своя тема</span>
+              <span class="setting-label">Свои цвета</span>
             </div>
             <div class="theme-color-row">
               <span class="setting-label">Док</span>
@@ -2155,12 +2806,51 @@
                 <input type="color" class="theme-color-input" id="themeBgColor" value="#ffffff" aria-label="Цвет фона">
               </div>
             </div>
-            <div class="setting-hint">Изменение цвета переключает тему на «Своя»</div>
+            <button type="button" class="theme-picker-open" id="themePickerOpenBtn">Открыть пикер темы</button>
           </div>
         </div>
       </div>
     </div>
   </section>
+
+  <!-- Пункт: AOT -->
+  <section class="drawer-section" id="drawerSecAot">
+    <button type="button" class="drawer-section-head" aria-expanded="false" aria-controls="drawerSecAotBody">
+      <span class="drawer-section-title">AOT <span class="beta-badge">BETA</span></span>
+      <span role="button" tabindex="0" class="drawer-switch section-switch" id="drawerAotToggle" aria-checked="false" aria-label="AOT" title="AOT">
+        <span class="drawer-switch-knob"></span>
+      </span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+    <div class="drawer-section-body" id="drawerSecAotBody">
+      <div class="drawer-section-clip">
+        <div class="drawer-section-inner">
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Горизонтальное положение</span>
+            </div>
+            <div class="drawer-seg" id="drawerAotPosSeg">
+              <button type="button" class="drawer-seg-btn drawer-aot-pos-btn" data-pos="left">Слева</button>
+              <button type="button" class="drawer-seg-btn drawer-aot-pos-btn active" data-pos="center">Центр</button>
+              <button type="button" class="drawer-seg-btn drawer-aot-pos-btn" data-pos="right">Справа</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-top">
+              <span class="setting-label">Размер</span>
+              <span class="setting-badge" id="drawerAotSizeVal">38 px</span>
+            </div>
+            <input type="range" class="styled-slider" id="drawerAotSizeSlider" min="28" max="54" value="38">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <button type="button" class="drawer-clear-data" id="drawerClearDataBtn">Очистить данные</button>
 </aside>
 
 <div class="quick-slide-3d" id="quickSlide3d" aria-hidden="true">
@@ -2206,6 +2896,25 @@
 
 <div class="dock" id="dock">
   <div class="tools" id="tools">
+    <div class="dock-sector dock-sector-left" id="dockSectorLeft">
+      <button id="dockForgetBtn" class="dock-extra" title="Забыть" aria-label="Забыть">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+        </svg>
+      </button>
+      <button id="dockFsBtn" class="dock-extra" title="Полный экран" aria-label="Полный экран">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+             vector-effect="non-scaling-stroke">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" vector-effect="non-scaling-stroke"/>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3" vector-effect="non-scaling-stroke"/>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3" vector-effect="non-scaling-stroke"/>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </button>
+    </div>
+    <div class="dock-sector dock-sector-center" id="dockSectorCenter">
     <button id="cursorBtn" title="Курсор" aria-label="Курсор">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
@@ -2242,6 +2951,14 @@
         <circle cx="15.5" cy="15.5" r="5" vector-effect="non-scaling-stroke"/>
       </svg>
     </button>
+    <button id="wandBtn" title="Волшебная палочка" aria-label="Волшебная палочка">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+           vector-effect="non-scaling-stroke">
+        <path d="M12 2.6l2.7 6.3 6.8.7-5.1 4.6 1.5 6.7L12 17.4l-5.9 3.5 1.5-6.7-5.1-4.6 6.8-.7z"
+              vector-effect="non-scaling-stroke"/>
+      </svg>
+    </button>
     <div class="divider"></div>
     <button id="undoBtn" title="Отменить" aria-label="Отменить" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -2270,6 +2987,25 @@
               vector-effect="non-scaling-stroke"/>
       </svg>
     </button>
+    </div>
+    <div class="dock-sector dock-sector-right" id="dockSectorRight">
+      <button id="dockSettingsBtn" class="dock-extra" title="Настройки" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+             vector-effect="non-scaling-stroke">
+          <circle cx="12" cy="12" r="3" vector-effect="non-scaling-stroke"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                vector-effect="non-scaling-stroke"/>
+        </svg>
+      </button>
+      <button id="dockSlidesBtn" class="dock-extra" title="Слайды (нажмите для обзора или свайпните влево/вправо)" aria-label="Слайды">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8" width="14" height="11" rx="3"/>
+          <rect x="7" y="3" width="14" height="11" rx="3" fill="var(--dock-ball, #ffffff)"/>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <div class="settings-content" id="settingsContent">
@@ -2294,16 +3030,30 @@
         <span>Стрела</span>
       </button>
     </div>
-    <div class="settings-row">
+    <div class="wand-picker" id="wandPicker" aria-label="Стиль волшебной палочки">
+      <button type="button" class="wand-style-btn active" data-wand="back">Задний</button>
+      <button type="button" class="wand-style-btn" data-wand="glow">Свет</button>
+      <button type="button" class="wand-style-btn" data-wand="outline">Контур</button>
+      <button type="button" class="wand-style-btn" data-wand="fill">Заливка</button>
+      <button type="button" class="wand-style-btn" data-wand="zoom">Увеличить</button>
+      <button type="button" class="wand-style-btn" data-wand="crop">Обрезать</button>
+    </div>
+    <div class="settings-row" id="sizeRow">
       <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2"
              class="size-value" id="sizeValue" value="3" aria-label="Размер">
       <input type="range" id="sizeSlider" min="1" max="70" value="3">
+    </div>
+    <div class="settings-row wand-opacity-row" id="wandOpacityRow">
+      <span class="wand-opacity-label">Прозрачность</span>
+      <input type="range" id="wandOpacitySlider" min="5" max="100" value="40" aria-label="Прозрачность выполнения">
+      <span class="wand-opacity-val" id="wandOpacityVal">40%</span>
     </div>
     <div class="colors" id="colors">
       <button class="color-swatch active" data-color="#1a1a1a" style="background:#1a1a1a" title="Чёрный" aria-label="Чёрный"></button>
       <button class="color-swatch" data-color="#374151" style="background:#374151" title="Графитовый" aria-label="Графитовый"></button>
       <button class="color-swatch" data-color="#6b7280" style="background:#6b7280" title="Серый" aria-label="Серый"></button>
       <button class="color-swatch" data-color="#d1d5db" style="background:#d1d5db" title="Светло-серый" aria-label="Светло-серый"></button>
+      <button class="color-swatch" data-color="#ffffff" style="background:#ffffff" title="Белый" aria-label="Белый"></button>
       <button class="color-swatch" data-color="#795548" style="background:#795548" title="Коричневый" aria-label="Коричневый"></button>
       <button class="color-swatch" data-color="#e74c3c" style="background:#e74c3c" title="Красный" aria-label="Красный"></button>
       <button class="color-swatch" data-color="#ff8a80" style="background:#ff8a80" title="Коралловый" aria-label="Коралловый"></button>
@@ -2368,7 +3118,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="8" width="14" height="11" rx="3"/>
-      <rect x="7" y="3" width="14" height="11" rx="3" fill="#ffffff"/>
+      <rect x="7" y="3" width="14" height="11" rx="3" fill="var(--dock-ball, #ffffff)"/>
     </svg>
   </button>
 </div>
@@ -2384,6 +3134,7 @@
     </div>
     <div class="cp-area" id="cpArea"><div class="cp-dot" id="cpAreaDot"></div></div>
     <div class="cp-hue" id="cpHue"><div class="cp-dot" id="cpHueDot"></div></div>
+    <div class="cp-examples" id="cpExamples"></div>
     <div class="cm-actions">
       <button class="cm-btn cm-cancel" id="cpCancel">Отмена</button>
       <button class="cm-btn cm-save" id="cpSave">Сохранить</button>
@@ -2405,6 +3156,55 @@
   </div>
 </div>
 
+<div class="color-modal" id="themePickerModal" hidden>
+  <div class="cm-backdrop" id="themePickerBackdrop"></div>
+  <div class="cm-panel">
+    <div class="cm-text">
+      <div class="cm-title">Пикер темы</div>
+      <div class="cm-sub">Выберите элемент оформления — откроется палитра с готовыми примерами.</div>
+    </div>
+    <div class="theme-target-list" id="themeTargetList">
+      <button type="button" class="theme-target" data-target="bg">
+        <span class="tt-dot" id="ttDotBg"></span>
+        <span class="tt-name">Фон</span>
+        <span class="tt-hex" id="ttHexBg">#FFFFFF</span>
+      </button>
+      <button type="button" class="theme-target" data-target="dock">
+        <span class="tt-dot" id="ttDotDock"></span>
+        <span class="tt-name">Док</span>
+        <span class="tt-hex" id="ttHexDock">#F2F2F4</span>
+      </button>
+      <button type="button" class="theme-target" data-target="grid">
+        <span class="tt-dot" id="ttDotGrid"></span>
+        <span class="tt-name">Сетка</span>
+        <span class="tt-hex" id="ttHexGrid">#121216</span>
+      </button>
+      <button type="button" class="theme-target" data-target="accent">
+        <span class="tt-dot" id="ttDotAccent"></span>
+        <span class="tt-name">Акцент</span>
+        <span class="tt-hex" id="ttHexAccent">#1A1A1A</span>
+      </button>
+    </div>
+    <div class="cm-actions">
+      <button class="cm-btn cm-cancel" id="themePickerClose">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="color-modal" id="androidModal" hidden>
+  <div class="cm-backdrop" id="androidBackdrop"></div>
+  <div class="cm-panel">
+    <div class="cm-text">
+      <div class="cm-title">Предупреждение</div>
+      <div class="cm-sub">Это приложение не поддерживается для мобильных систем и будет работать нестабильно на маленьких экранах, продолжить?</div>
+    </div>
+    <div class="cm-actions">
+      <button class="cm-btn cm-cancel" id="androidExitBtn">Выйти</button>
+      <button class="cm-btn cm-save" id="androidContinueBtn">Продолжить</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   const sceneEl = document.getElementById('scene');
@@ -2415,7 +3215,7 @@
   const drawerGridAlphaVal = document.getElementById('drawerGridAlphaVal');
   const drawerSmoothSlider = document.getElementById('drawerSmoothSlider');
   const drawerSmoothVal = document.getElementById('drawerSmoothVal');
-  const drawerBgColorsEl = document.getElementById('drawerBgColors');
+  const drawerStrokeHighlight = document.getElementById('drawerStrokeHighlight');
   const drawerGridStepXSlider = document.getElementById('drawerGridStepXSlider');
   const drawerGridStepXVal = document.getElementById('drawerGridStepXVal');
   const drawerGridStepYSlider = document.getElementById('drawerGridStepYSlider');
@@ -2423,15 +3223,68 @@
   const drawerGridStyleBtns = Array.from(document.querySelectorAll('.drawer-grid-style-btn'));
   const drawerGridThickSlider = document.getElementById('drawerGridThickSlider');
   const drawerGridThickVal = document.getElementById('drawerGridThickVal');
-  const drawerDockPin = document.getElementById('drawerDockPin');
+  const drawerDockAutoHide = document.getElementById('drawerDockAutoHide');
+  const drawerDockGroup = document.getElementById('drawerDockGroup');
+  const drawerDockPosBtns = Array.from(document.querySelectorAll('.drawer-dock-pos-btn'));
   const drawerDockBlur = document.getElementById('drawerDockBlur');
+  const drawerDockSizeSlider = document.getElementById('drawerDockSizeSlider');
+  const drawerDockSizeVal = document.getElementById('drawerDockSizeVal');
+  const drawerFollowToggle = document.getElementById('drawerFollowToggle');
+  const drawerErasePalm = document.getElementById('drawerErasePalm');
+  const drawerBlinkPress = document.getElementById('drawerBlinkPress');
+  const drawerAotToggle = document.getElementById('drawerAotToggle');
+  const drawerAotPosBtns = Array.from(document.querySelectorAll('.drawer-aot-pos-btn'));
+  const drawerAotSizeSlider = document.getElementById('drawerAotSizeSlider');
+  const drawerAotSizeVal = document.getElementById('drawerAotSizeVal');
+  const drawerClearDataBtn = document.getElementById('drawerClearDataBtn');
+  const drawerMonoToggle = document.getElementById('drawerMonoToggle');
+  const monoColorRow = document.getElementById('monoColorRow');
+  const monoColor = document.getElementById('monoColor');
+  const monoHex = document.getElementById('monoHex');
+  const themeAccentColor = document.getElementById('themeAccentColor');
+  const themeAccentHex = document.getElementById('themeAccentHex');
   const themePresetBtns = Array.from(document.querySelectorAll('.theme-preset-btn'));
+  const customThemeBlock = document.getElementById('customThemeBlock');
   const themeDockColor = document.getElementById('themeDockColor');
   const themeDockHex = document.getElementById('themeDockHex');
   const themeGridColor = document.getElementById('themeGridColor');
   const themeGridHex = document.getElementById('themeGridHex');
   const themeBgColor = document.getElementById('themeBgColor');
   const themeBgHex = document.getElementById('themeBgHex');
+  const dockForgetBtn = document.getElementById('dockForgetBtn');
+  const dockFsBtn = document.getElementById('dockFsBtn');
+  const dockSettingsBtn = document.getElementById('dockSettingsBtn');
+  const dockSlidesBtn = document.getElementById('dockSlidesBtn');
+
+  const dateBadge = document.getElementById('dateBadge');
+  const aotBar = document.getElementById('aotBar');
+  const aotPenBtn = document.getElementById('aotPenBtn');
+  const aotEraserBtn = document.getElementById('aotEraserBtn');
+  const aotUndoBtn = document.getElementById('aotUndoBtn');
+  const aotRedoBtn = document.getElementById('aotRedoBtn');
+
+  const cpExamples = document.getElementById('cpExamples');
+  const themePickerOpenBtn = document.getElementById('themePickerOpenBtn');
+  const themePickerModal = document.getElementById('themePickerModal');
+  const themePickerBackdrop = document.getElementById('themePickerBackdrop');
+  const themePickerClose = document.getElementById('themePickerClose');
+  const themeTargetList = document.getElementById('themeTargetList');
+  const themeTargetDots = {
+    bg: document.getElementById('ttDotBg'),
+    dock: document.getElementById('ttDotDock'),
+    grid: document.getElementById('ttDotGrid'),
+    accent: document.getElementById('ttDotAccent')
+  };
+  const themeTargetHexes = {
+    bg: document.getElementById('ttHexBg'),
+    dock: document.getElementById('ttHexDock'),
+    grid: document.getElementById('ttHexGrid'),
+    accent: document.getElementById('ttHexAccent')
+  };
+  const androidModal = document.getElementById('androidModal');
+  const androidBackdrop = document.getElementById('androidBackdrop');
+  const androidExitBtn = document.getElementById('androidExitBtn');
+  const androidContinueBtn = document.getElementById('androidContinueBtn');
 
   const gridCanvas = document.getElementById('grid');
   const gridCtx = gridCanvas.getContext('2d');
@@ -2439,12 +3292,13 @@
   const ctx = canvas.getContext('2d');
   const cursorCanvas = document.getElementById('cursor-layer');
   const cursorCtx = cursorCanvas.getContext('2d');
-  const cursorDebug = document.getElementById('cursor-debug');
   const selectionBar = document.getElementById('selectionBar');
+  const selCopyBtn = document.getElementById('selCopyBtn');
+  const selPasteBtn = document.getElementById('selPasteBtn');
+  const selDuplicateBtn = document.getElementById('selDuplicateBtn');
   const selDeleteBtn = document.getElementById('selDeleteBtn');
   const selLayerDownBtn = document.getElementById('selLayerDownBtn');
   const selLayerUpBtn = document.getElementById('selLayerUpBtn');
-  const shapePrompt = document.getElementById('shapePrompt');
   const dock = document.getElementById('dock');
   const fabDock = document.getElementById('fabDock');
   const slidesDock = document.getElementById('slidesDock');
@@ -2465,7 +3319,12 @@
   const penBtn = document.getElementById('penBtn');
   const eraserBtn = document.getElementById('eraserBtn');
   const shapesBtn = document.getElementById('shapesBtn');
+  const wandBtn = document.getElementById('wandBtn');
   const shapeChoiceBtns = Array.from(document.querySelectorAll('.shape-choice-btn'));
+  const wandStyleBtns = Array.from(document.querySelectorAll('.wand-style-btn'));
+  const wandOpacitySlider = document.getElementById('wandOpacitySlider');
+  const wandOpacityVal = document.getElementById('wandOpacityVal');
+  const sizeRow = document.getElementById('sizeRow');
   const undoBtn = document.getElementById('undoBtn');
   const redoBtn = document.getElementById('redoBtn');
   const clearBtn = document.getElementById('clearBtn');
@@ -2498,24 +3357,40 @@
   const TOOL_BUTTONS = {
     pen: penBtn,
     eraser: eraserBtn,
-    shapes: shapesBtn
+    shapes: shapesBtn,
+    wand: wandBtn
   };
 
   const MAX_SIZE = 70;
   const MAX_UNDO = 100;
-  let gridStepX = 25;
-  let gridStepY = 25;
+  let gridStepX = 38;
+  let gridStepY = 38;
   let gridStyle = 'lines';
   let gridThickness = 1;
   let gridAlpha = 0.08;
   let gridEnabled = true;
-  let dockPinned = true;
+  let dockAutoHide = true;
+  let dockGrouped = false;
+  let dockPos = 'bottom';
+  let dockSolid = false;
   let dockBlur = true;
-  let themeName = 'light';
+  let dockUiSize = 100;
+  let followEnabled = false;
+  let followReturnTimer = 0;
+  let aotEnabled = false;
+  let aotPos = 'center';
+  let aotSize = 38;
+  let eraseWithPalm = true;
+  let blinkPresses = false;
+  let themeName = 'auto';
+  let monoColorMode = false;
+  let monoBase = '#1a1a1a';
+  let accentColor = '#1a1a1a';
   let gridColor = '#121216';
   let dockBg = 'rgba(255, 255, 255, 0.6)';
-  let dockSolid = '#f2f2f4';
-  let smoothTau = 0.015;
+  let dockSolidColor = '#f2f2f4';
+  let smoothLevel = 0.5; // 0..1: 0 — без сглаживания, 1 — максимум
+  let highlightStrokes = true;
 
   let boardSettingsDrawerOpen = false;
   let tool = 'pen';
@@ -2527,13 +3402,89 @@
   let penSize = 3;
   let eraserSize = 28;
 
+  let wandStyle = 'back';
+  let wandOpacity = 0.4;
+  let wandDrag = null;
+
   let strokes = [];
   let undoStack = [];
   let redoStack = [];
-  let current = null;
 
   let selectedStrokes = new Set();
   let selDrag = null;
+  let strokeClipboard = [];
+  let pasteShift = 0;
+  let eraserUndoPushed = false;
+
+  // Подсветка только что нарисованного объекта цельным прямоугольником с быстрым угасанием
+  const STROKE_FLASH_DURATION = 420; // мс
+  let strokeFlashes = [];
+  let flashRAF = 0;
+
+  function getFlashColor() {
+    const bgHex = monoColorMode ? monoBase : boardBg;
+    // Если фон тёмный (inkForHex === '#ffffff'), вспышка белая; если светлый — чёрная
+    return inkForHex(bgHex) === '#ffffff' ? '#ffffff' : '#111114';
+  }
+
+  function triggerStrokeFlash(stroke) {
+    if (!highlightStrokes || !stroke || stroke.kind === 'eraser' || stroke.kind === 'wand') return;
+    const b = getStrokeBounds(stroke);
+    if (!b || !isFinite(b.minX) || !isFinite(b.maxX)) return;
+    const w = b.maxX - b.minX;
+    const h = b.maxY - b.minY;
+    if (w <= 0.5 && h <= 0.5) return;
+    strokeFlashes.push({
+      minX: b.minX,
+      minY: b.minY,
+      w,
+      h,
+      color: getFlashColor(),
+      start: performance.now(),
+      duration: STROKE_FLASH_DURATION
+    });
+    if (!flashRAF) {
+      flashRAF = requestAnimationFrame(stepStrokeFlashes);
+    }
+  }
+
+  function drawStrokeFlashes(now = performance.now()) {
+    if (!strokeFlashes.length) return false;
+    const active = [];
+    for (const fl of strokeFlashes) {
+      const elapsed = now - fl.start;
+      if (elapsed < fl.duration) {
+        const t = Math.max(0, Math.min(1, elapsed / fl.duration));
+        // Быстрый старт и плавное угасание
+        const alpha = Math.pow(1 - t, 1.8) * 0.42;
+        cursorCtx.save();
+        cursorCtx.fillStyle = hexToRgba(fl.color, alpha);
+        cursorCtx.fillRect(fl.minX, fl.minY, fl.w, fl.h);
+        cursorCtx.restore();
+        active.push(fl);
+      }
+    }
+    strokeFlashes = active;
+    return strokeFlashes.length > 0;
+  }
+
+  function stepStrokeFlashes(now) {
+    flashRAF = 0;
+    if (tool !== 'cursor') {
+      renderNonCursorOverlay(now);
+    }
+    if (strokeFlashes.length > 0) {
+      flashRAF = requestAnimationFrame(stepStrokeFlashes);
+    }
+  }
+
+  function renderNonCursorOverlay(now = performance.now()) {
+    clearLayer(cursorCtx, cursorCanvas);
+    if (tool === 'eraser' && !drawing && lastPointerPos) {
+      drawRing(lastPointerPos, true);
+    }
+    drawStrokeFlashes(now);
+  }
 
   let slides = [];
   let activeSlideIndex = 0;
@@ -2541,8 +3492,9 @@
   let slidesExitTimer = 0;
 
   let drawing = false;
-  let activePointerId = null;
   let lastPointerPos = { x: 0, y: 0 };
+  const drawSessions = new Map();
+  const eraserSessions = new Map();
 
   let settingsOpen = false;
   let settingsTool = null;
@@ -2550,6 +3502,7 @@
 
   let previewHideTimer = null;
   let dockFinalTop = null;
+  let dockFinalBottom = null;
   let dockHideTimer = 0;
   let dockAnim = null;
 
@@ -2593,42 +3546,75 @@
     drawerGridAlphaVal.textContent = alphaPct + '%';
     updateSliderVisual(drawerGridAlphaSlider);
 
-    const smoothMs = Math.round(smoothTau * 1000);
-    drawerSmoothSlider.value = smoothMs;
-    drawerSmoothVal.textContent = smoothMs + ' ms';
+    drawerSmoothSlider.value = Math.round(smoothLevel * 100);
+    drawerSmoothVal.textContent = Math.round(smoothLevel * 100) + '%';
     updateSliderVisual(drawerSmoothSlider);
 
-    drawerDockPin.setAttribute('aria-checked', dockPinned ? 'true' : 'false');
+    drawerStrokeHighlight.setAttribute('aria-checked', highlightStrokes ? 'true' : 'false');
+    drawerErasePalm.setAttribute('aria-checked', eraseWithPalm ? 'true' : 'false');
+    drawerBlinkPress.setAttribute('aria-checked', blinkPresses ? 'true' : 'false');
+
+    drawerDockAutoHide.setAttribute('aria-checked', dockAutoHide ? 'true' : 'false');
+    drawerDockGroup.setAttribute('aria-checked', dockGrouped ? 'true' : 'false');
     drawerDockBlur.setAttribute('aria-checked', dockBlur ? 'true' : 'false');
+    drawerFollowToggle.setAttribute('aria-checked', followEnabled ? 'true' : 'false');
+
+    drawerDockSizeSlider.value = dockUiSize;
+    drawerDockSizeVal.textContent = dockUiSize + '%';
+    updateSliderVisual(drawerDockSizeSlider);
+
+    drawerDockPosBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.pos === dockPos);
+    });
+
+    drawerAotToggle.setAttribute('aria-checked', aotEnabled ? 'true' : 'false');
+    drawerAotPosBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.pos === aotPos);
+    });
+    drawerAotSizeSlider.value = aotSize;
+    drawerAotSizeVal.textContent = aotSize + ' px';
+    updateSliderVisual(drawerAotSizeSlider);
 
     themePresetBtns.forEach(btn => {
       btn.classList.toggle('active', btn.dataset.theme === themeName);
     });
 
-    themeDockColor.value = dockSolid;
+    customThemeBlock.hidden = themeName !== 'custom';
+
+    drawerMonoToggle.setAttribute('aria-checked', monoColorMode ? 'true' : 'false');
+    monoColorRow.hidden = !monoColorMode;
+    monoColor.value = monoBase;
+    monoHex.textContent = monoBase.toUpperCase();
+
+    themeAccentColor.value = accentColor;
+    themeAccentHex.textContent = accentColor.toUpperCase();
+
+    themeDockColor.value = dockSolidColor;
     themeGridColor.value = gridColor;
     themeBgColor.value = boardBg;
-    themeDockHex.textContent = dockSolid.toUpperCase();
+    themeDockHex.textContent = dockSolidColor.toUpperCase();
     themeGridHex.textContent = gridColor.toUpperCase();
     themeBgHex.textContent = boardBg.toUpperCase();
-
-    drawerBgColorsEl.querySelectorAll('.drawer-swatch').forEach(btn => {
-      if (btn.dataset.color) {
-        btn.classList.toggle('active', btn.dataset.color.toLowerCase() === boardBg.toLowerCase());
-      }
-    });
   }
 
-  const BOARD_BG_COLORS = [
-    '#ffffff', '#f7f5f0', '#fbf0e6', '#eef3f6', '#e8f5ec', '#26262b'
-  ];
   let boardBg = '#ffffff';
 
-  /* ---------- Темы: док, сетка, фон ---------- */
+  const prefersDarkQuery = window.matchMedia
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : { matches: false };
+
+  function resolvedThemeName() {
+    return themeName === 'auto'
+      ? (prefersDarkQuery.matches ? 'dark' : 'light')
+      : themeName;
+  }
+
+  /* ---------- Темы: док, сетка, фон, акцент ---------- */
   const THEMES = {
-    light: { bg: '#ffffff', grid: '#121216', dockBg: 'rgba(255, 255, 255, 0.6)', dockSolid: '#f2f2f4' },
-    gray: { bg: '#e4e5e8', grid: '#3a3b40', dockBg: 'rgba(250, 250, 252, 0.62)', dockSolid: '#e2e3e6' },
-    dark: { bg: '#26262b', grid: '#ffffff', dockBg: 'rgba(24, 24, 28, 0.62)', dockSolid: '#1c1c21' }
+    light:    { bg: '#ffffff', grid: '#121216', dockBg: 'rgba(255, 255, 255, 0.6)', dockSolid: '#f2f2f4', accent: '#1a1a1a', accentInk: '#ffffff' },
+    gray:     { bg: '#e4e5e8', grid: '#3a3b40', dockBg: 'rgba(250, 250, 252, 0.62)', dockSolid: '#e2e3e6', accent: '#1a1a1a', accentInk: '#ffffff' },
+    dark:     { bg: '#26262b', grid: '#ffffff', dockBg: 'rgba(24, 24, 28, 0.62)', dockSolid: '#1c1c21', accent: '#f2f2f4', accentInk: '#111114' },
+    yinyang:  { bg: '#ffffff', grid: '#121216', dockBg: 'rgba(24, 24, 28, 0.62)', dockSolid: '#1c1c21', accent: '#1c1c21', accentInk: '#ffffff' }
   };
 
   function hexToRgb(hex) {
@@ -2650,59 +3636,201 @@
   }
 
   function applyTheme() {
-    sceneEl.style.backgroundColor = boardBg;
-    const ink = inkForHex(dockSolid);
+    const resolvedName = resolvedThemeName();
+    let bg = boardBg;
+    let grid = gridColor;
+    let dockHex = dockSolidColor;
+    let dockBgCol = dockBg;
+    let accent = accentColor;
+    let accentInk = inkForHex(accentColor);
+
+    if (monoColorMode) {
+      bg = monoBase;
+      dockHex = monoBase;
+      dockBgCol = hexToRgba(monoBase, 0.85);
+      accent = monoBase;
+      accentInk = inkForHex(monoBase);
+      grid = '#ffffff';
+    }
+
+    /* UI-переменные панели/модалок зависят только от темы оформления,
+       а не от цвета фона доски — сцена не перекрашивает интерфейс */
+    let uiBg, uiInk;
+    if (monoColorMode) {
+      const dark = inkForHex(monoBase) === '#ffffff';
+      uiBg = dark ? monoBase : '#ffffff';
+      uiInk = dark ? '#f2f2f4' : '#1a1a1a';
+    } else {
+      const isDarkBg = inkForHex(bg) === '#ffffff';
+      uiBg = isDarkBg ? '#1b1b20' : '#ffffff';
+      uiInk = isDarkBg ? '#f2f2f4' : '#1a1a1a';
+      if (resolvedName === 'dark') {
+        uiBg = '#1b1b20';
+        uiInk = '#f2f2f4';
+      } else if (resolvedName === 'gray') {
+        uiBg = '#efeff2';
+        uiInk = '#2a2a30';
+      }
+    }
+    const uiDark = inkForHex(uiBg) === '#ffffff';
+    const uiLine = uiDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.08)';
+    const uiChip = uiDark ? 'rgba(255, 255, 255, 0.08)' : '#f2f2f2';
+    const uiTrack = uiDark ? 'rgba(255, 255, 255, 0.16)' : '#e5e5e5';
+    const uiSoft = uiDark ? 'rgba(255, 255, 255, 0.55)' : '#6a6a70';
+
+    sceneEl.style.backgroundColor = bg;
+
+    /* Переменные дока — строго от цвета дока (кастомный тёмный док читается) */
+    const ink = inkForHex(dockHex);
     const isDarkDock = ink === '#ffffff';
     const rs = document.documentElement.style;
-    rs.setProperty('--dock-bg', dockBg);
-    rs.setProperty('--dock-bg-solid', dockSolid);
+    rs.setProperty('--dock-bg', dockBgCol);
+    rs.setProperty('--dock-bg-solid', dockHex);
     rs.setProperty('--dock-border', isDarkDock ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)');
     rs.setProperty('--dock-ink', ink);
-    rs.setProperty('--dock-btn-bg', isDarkDock ? '#2e2e33' : '#ffffff');
-    rs.setProperty('--dock-active-bg', isDarkDock ? '#f5f5f7' : '#1a1a1a');
-    rs.setProperty('--dock-active-ink', isDarkDock ? '#111114' : '#ffffff');
+    /* Шарики за иконками: 50% контрастного к доку цвета. Цвет иконки
+       подбирается под ФАКТИЧЕСКИЙ цвет шарика (полупрозрачный шарик
+       смешивается с доком и может стать средне-серым) — иначе контраст
+       иконки теряется. */
+    const dockRgb = hexToRgb(dockHex);
+    /* Кружки непрозрачные: светлый док → белый кружок, тёмный → док,
+       осветлённый на 22%. Цвет иконки считается от того же кружка. */
+    const dockRgbArr = [dockRgb.r, dockRgb.g, dockRgb.b];
+    const ballColor = isDarkDock
+      ? dockRgbArr.map(c => Math.min(255, Math.round(c + (255 - c) * 0.22)))
+      : [255, 255, 255];
+    const ballLum = (0.2126 * ballColor[0] + 0.7152 * ballColor[1] + 0.0722 * ballColor[2]) / 255;
+    const ballInk = ballLum > 0.45 ? '#1a1a1a' : '#ffffff';
+    rs.setProperty('--dock-ball', `rgb(${ballColor[0]}, ${ballColor[1]}, ${ballColor[2]})`);
+    rs.setProperty('--dock-ball-ink', ballInk);
+    rs.setProperty('--dock-ball-soft', isDarkDock ? 'rgba(255, 255, 255, 0.22)' : 'rgba(0, 0, 0, 0.18)');
+    rs.setProperty('--dock-divider', isDarkDock ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.12)');
+    rs.setProperty('--dock-active-bg', accent);
+    rs.setProperty('--dock-active-ink', accentInk);
+    rs.setProperty('--accent', accent);
+    rs.setProperty('--accent-ink', accentInk);
+    rs.setProperty('--ui-bg', uiBg);
+    rs.setProperty('--ui-ink', uiInk);
+    rs.setProperty('--ui-ink-soft', uiSoft);
+    rs.setProperty('--ui-line', uiLine);
+    rs.setProperty('--ui-chip', uiChip);
+    rs.setProperty('--ui-track', uiTrack);
+
+    // Слайды: фон и сетка карты согласованы с доской
+    const gridCol = monoColorMode ? '#ffffff' : grid;
+    rs.setProperty('--slides-bg', bg);
+    rs.setProperty('--slides-grid', hexToRgba(gridCol, Math.max(gridAlpha, 0.06)));
+    slidesCarousel.style.setProperty('--slides-bg', bg);
+    slidesCarousel.style.setProperty('--slides-grid', hexToRgba(gridCol, Math.max(gridAlpha, 0.06)));
+    quickSlide3d.style.setProperty('--slides-bg', bg);
+    quickSlide3d.style.setProperty('--slides-grid', hexToRgba(gridCol, Math.max(gridAlpha, 0.06)));
+
     drawGrid();
+    renderSelectionOverlay();
   }
 
   function applyDockSettings() {
-    document.body.classList.toggle('dock-unpinned', !dockPinned);
+    document.body.classList.toggle('dock-unpinned', false);
     document.body.classList.toggle('dock-blur-off', !dockBlur);
+    document.body.classList.toggle('dock-grouped', dockGrouped);
+    document.body.classList.toggle('dock-solid', dockSolid);
+    document.body.classList.toggle('dock-top', dockPos === 'top');
+    requestAnimationFrame(() => {
+      const r = dock.getBoundingClientRect();
+      dockFinalTop = r.top;
+      dockFinalBottom = r.bottom;
+      if (settingsOpen && settingsTool) {
+        positionPreview();
+        syncPreviewHorizontal();
+      }
+    });
+  }
+
+  function applyDockSize() {
+    const vw = window.innerWidth;
+    const base = vw >= 2200 ? 60 : (vw <= 480 ? 42 : 48);
+    const size = Math.max(30, Math.round(base * dockUiSize / 100));
+    const root = document.documentElement;
+    root.style.setProperty('--dock-btn-size', size + 'px');
+    root.style.setProperty('--dock-icon-size', Math.round(size * 0.5) + 'px');
+  }
+
+  function applyAotSettings() {
+    aotBar.hidden = !aotEnabled;
+    aotBar.classList.toggle('aot-left', aotPos === 'left');
+    aotBar.classList.toggle('aot-center', aotPos === 'center');
+    aotBar.classList.toggle('aot-right', aotPos === 'right');
+    document.documentElement.style.setProperty('--aot-btn-size', aotSize + 'px');
+    syncAotButtons();
+  }
+
+  function syncAotButtons() {
+    aotPenBtn.classList.toggle('active', tool === 'pen');
+    aotEraserBtn.classList.toggle('active', tool === 'eraser');
+  }
+
+  function resetDockFollow() {
+    clearTimeout(followReturnTimer);
+    followReturnTimer = 0;
+    dock.style.setProperty('--dock-follow-x', '0px');
+  }
+
+  function followDockToPoint(x) {
+    if (!followEnabled || settingsOpen) return;
+    if (dockSolid || dockGrouped) return;
+    const rect = dock.getBoundingClientRect();
+    if (!rect.width) return;
+    const margin = 8;
+    let targetLeft = x - rect.width / 2;
+    targetLeft = Math.max(margin, Math.min(window.innerWidth - rect.width - margin, targetLeft));
+    const dx = targetLeft - rect.left;
+    const currentOffset = parseFloat(dock.style.getPropertyValue('--dock-follow-x')) || 0;
+    dock.style.setProperty('--dock-follow-x', (currentOffset + dx).toFixed(1) + 'px');
+    clearTimeout(followReturnTimer);
+    followReturnTimer = setTimeout(() => {
+      followReturnTimer = 0;
+      dock.style.setProperty('--dock-follow-x', '0px');
+    }, 10000);
+  }
+
+  function blinkPressAt(clientX, clientY) {
+    if (!blinkPresses) return;
+    const el = document.createElement('div');
+    el.className = 'press-blink';
+    el.style.left = clientX + 'px';
+    el.style.top = clientY + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 600);
+  }
+
+  const MONTHS_RU = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+  ];
+
+  function updateDateBadge() {
+    const now = new Date();
+    dateBadge.textContent = MONTHS_RU[now.getMonth()] + ' ' + now.getDate();
   }
 
   function setTheme(name) {
-    if (!THEMES[name] && name !== 'custom') return;
+    if (!THEMES[name] && name !== 'custom' && name !== 'auto') return;
     themeName = name;
-    if (name !== 'custom') {
-      const t = THEMES[name];
-      boardBg = t.bg;
-      gridColor = t.grid;
-      dockBg = t.dockBg;
-      dockSolid = t.dockSolid;
+    const presetName = name === 'auto'
+      ? (prefersDarkQuery.matches ? 'dark' : 'light')
+      : name;
+    if (presetName !== 'custom') {
+      const t = THEMES[presetName];
+      if (t) {
+        boardBg = t.bg;
+        gridColor = t.grid;
+        dockBg = t.dockBg;
+        dockSolidColor = t.dockSolid;
+        accentColor = t.accent;
+      }
     }
     applyTheme();
     syncDrawerUI();
-  }
-
-  function buildDrawerBgSwatches() {
-    drawerBgColorsEl.textContent = '';
-    BOARD_BG_COLORS.forEach(color => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'drawer-swatch';
-      btn.dataset.color = color;
-      btn.style.background = color;
-      btn.title = color.toUpperCase();
-      btn.setAttribute('aria-label', 'Фон ' + color.toUpperCase());
-      btn.addEventListener('click', () => {
-        boardBg = color;
-        if (themeName === 'custom' || !THEMES[themeName] || THEMES[themeName].bg.toLowerCase() !== color.toLowerCase()) {
-          themeName = 'custom';
-        }
-        applyTheme();
-        syncDrawerUI();
-      });
-      drawerBgColorsEl.appendChild(btn);
-    });
   }
 
   function openBoardSettingsDrawer() {
@@ -2734,10 +3862,23 @@
     }
   });
 
-  drawerGridToggle.addEventListener('click', () => {
+  function toggleGridEnabled() {
     gridEnabled = !gridEnabled;
     gridCanvas.style.display = gridEnabled ? 'block' : 'none';
     syncDrawerUI();
+  }
+
+  drawerGridToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleGridEnabled();
+  });
+
+  drawerGridToggle.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleGridEnabled();
+    }
   });
 
   drawerGridStepYSlider.addEventListener('input', () => {
@@ -2754,7 +3895,7 @@
 
   drawerGridStyleBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      gridStyle = btn.dataset.style === 'dots' ? 'dots' : 'lines';
+      gridStyle = ['dots', 'cross'].includes(btn.dataset.style) ? btn.dataset.style : 'lines';
       syncDrawerUI();
       drawGrid();
     });
@@ -2773,7 +3914,30 @@
   });
 
   drawerSmoothSlider.addEventListener('input', () => {
-    smoothTau = (+drawerSmoothSlider.value) / 1000;
+    smoothLevel = (+drawerSmoothSlider.value) / 100;
+    syncDrawerUI();
+  });
+
+  drawerStrokeHighlight.addEventListener('click', () => {
+    highlightStrokes = !highlightStrokes;
+    if (!highlightStrokes) {
+      strokeFlashes = [];
+      if (flashRAF) {
+        cancelAnimationFrame(flashRAF);
+        flashRAF = 0;
+      }
+      renderSelectionOverlay();
+    }
+    syncDrawerUI();
+  });
+
+  drawerErasePalm.addEventListener('click', () => {
+    eraseWithPalm = !eraseWithPalm;
+    syncDrawerUI();
+  });
+
+  drawerBlinkPress.addEventListener('click', () => {
+    blinkPresses = !blinkPresses;
     syncDrawerUI();
   });
 
@@ -2794,11 +3958,25 @@
     });
   });
 
-  /* ---------- Док: прикрепить / размытие ---------- */
-  drawerDockPin.addEventListener('click', () => {
-    dockPinned = !dockPinned;
+  /* ---------- Док: авто-скрытие / группировка / положение / сплошной / размытие ---------- */
+  drawerDockAutoHide.addEventListener('click', () => {
+    dockAutoHide = !dockAutoHide;
+    if (!dockAutoHide) showDock();
+    syncDrawerUI();
+  });
+
+  drawerDockGroup.addEventListener('click', () => {
+    dockGrouped = !dockGrouped;
     applyDockSettings();
     syncDrawerUI();
+  });
+
+  drawerDockPosBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      dockPos = btn.dataset.pos === 'top' ? 'top' : 'bottom';
+      applyDockSettings();
+      syncDrawerUI();
+    });
   });
 
   drawerDockBlur.addEventListener('click', () => {
@@ -2807,15 +3985,95 @@
     syncDrawerUI();
   });
 
-  /* ---------- Тема ---------- */
+  drawerDockSizeSlider.addEventListener('input', () => {
+    dockUiSize = +drawerDockSizeSlider.value;
+    applyDockSize();
+    syncDrawerUI();
+  });
+
+  drawerFollowToggle.addEventListener('click', () => {
+    followEnabled = !followEnabled;
+    if (!followEnabled) resetDockFollow();
+    syncDrawerUI();
+  });
+
+  /* ---------- AOT ---------- */
+  function toggleAot() {
+    aotEnabled = !aotEnabled;
+    applyAotSettings();
+    syncDrawerUI();
+  }
+
+  drawerAotToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleAot();
+  });
+
+  drawerAotToggle.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleAot();
+    }
+  });
+
+  drawerAotPosBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      aotPos = ['left', 'right'].includes(btn.dataset.pos) ? btn.dataset.pos : 'center';
+      applyAotSettings();
+      syncDrawerUI();
+    });
+  });
+
+  drawerAotSizeSlider.addEventListener('input', () => {
+    aotSize = +drawerAotSizeSlider.value;
+    applyAotSettings();
+    syncDrawerUI();
+  });
+
+  aotPenBtn.addEventListener('click', () => { setTool('pen'); lastClickedTool = 'pen'; applyAotSettings(); });
+  aotEraserBtn.addEventListener('click', () => { setTool('eraser'); lastClickedTool = 'eraser'; applyAotSettings(); });
+  aotUndoBtn.addEventListener('click', undo);
+  aotRedoBtn.addEventListener('click', redo);
+
+  /* ---------- Внешний вид ---------- */
   themePresetBtns.forEach(btn => {
     btn.addEventListener('click', () => setTheme(btn.dataset.theme));
   });
 
+  if (prefersDarkQuery.addEventListener) {
+    prefersDarkQuery.addEventListener('change', () => {
+      if (themeName === 'auto') setTheme('auto');
+    });
+  } else if (prefersDarkQuery.addListener) {
+    prefersDarkQuery.addListener(() => {
+      if (themeName === 'auto') setTheme('auto');
+    });
+  }
+
+  drawerMonoToggle.addEventListener('click', () => {
+    monoColorMode = !monoColorMode;
+    applyTheme();
+    syncDrawerUI();
+  });
+
+  monoColor.addEventListener('input', () => {
+    monoBase = monoColor.value;
+    applyTheme();
+    syncDrawerUI();
+  });
+
+  themeAccentColor.addEventListener('input', () => {
+    accentColor = themeAccentColor.value;
+    if (themeName !== 'custom') themeName = 'custom';
+    applyTheme();
+    syncDrawerUI();
+  });
+
   themeDockColor.addEventListener('input', () => {
     themeName = 'custom';
-    dockSolid = themeDockColor.value;
-    dockBg = hexToRgba(dockSolid, 0.62);
+    dockSolidColor = themeDockColor.value;
+    dockBg = hexToRgba(dockSolidColor, 0.62);
     applyTheme();
     syncDrawerUI();
   });
@@ -2834,8 +4092,29 @@
     syncDrawerUI();
   });
 
-  applyTheme();
+  showDock();
+  applyDockSize();
   applyDockSettings();
+  applyAotSettings();
+  setTheme('auto');
+  updateDateBadge();
+  setInterval(updateDateBadge, 60000);
+
+  // Кнопки из боковых доков, сгруппированные в основной док
+  dockForgetBtn.addEventListener('click', () => forgetBtn.click());
+  dockFsBtn.addEventListener('click', () => fsBtn.click());
+  dockSettingsBtn.addEventListener('click', () => boardSettingsBtn.click());
+  dockSlidesBtn.addEventListener('pointerdown', (e) => {
+    if (!dockGrouped) return;
+    // передаём жест свайпа слайдов кнопке-оригиналу
+    slidesBtn.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY,
+      pointerType: e.pointerType, pressure: e.pressure, buttons: e.buttons
+    }));
+  });
+  dockSlidesBtn.addEventListener('click', () => {
+    if (dockGrouped && !suppressSlidesClick) slidesBtn.click();
+  });
 
   function updateShapePromptText() {
     const names = { square: 'квадрат', circle: 'круг', arrow: 'стрелу' };
@@ -2854,25 +4133,24 @@
     }
   }
 
-  function updateCursorDebug(extra = '') {
-    if (tool !== 'cursor') return;
-    const count = strokes.length;
-    const modeName = selDrag
-      ? (selDrag.mode === 'box' ? 'рамка' : 'перенос')
-      : 'рука';
-    cursorDebug.textContent = `Курсор: объектов ${count} | выделено ${selectedStrokes.size} | ${modeName}${extra ? ' (' + extra + ')' : ''}`;
-  }
-
   function cloneStroke(s) {
     const copy = {
       kind: s.kind,
       color: s.color,
       size: s.size
     };
+    if (s.alpha !== undefined && s.alpha !== null) copy.alpha = s.alpha;
+    if (s.sharp) copy.sharp = true;
     if (s.kind === 'shape') {
       copy.shapeType = s.shapeType;
       copy.origin = { x: s.origin.x, y: s.origin.y };
       copy.end = { x: s.end.x, y: s.end.y };
+    } else if (s.kind === 'wand') {
+      copy.style = s.style;
+      copy.color = s.color;
+      copy.opacity = s.opacity;
+      copy.rect = { x: s.rect.x, y: s.rect.y, w: s.rect.w, h: s.rect.h };
+      if (s.image) copy.image = s.image;
     } else {
       copy.points = s.points.map(p => ({ x: p.x, y: p.y }));
     }
@@ -2893,7 +4171,7 @@
       c.fillStyle = 'rgba(0,0,0,1)';
     } else {
       c.globalCompositeOperation = 'source-over';
-      c.globalAlpha = 1;
+      c.globalAlpha = (s.alpha !== undefined && s.alpha !== null) ? s.alpha : 1;
       c.strokeStyle = s.color;
       c.fillStyle = s.color;
     }
@@ -2910,17 +4188,32 @@
       return;
     }
     c.moveTo(pts[0].x, pts[0].y);
+    if (s.sharp) {
+      for (let i = 1; i < n; i++) c.lineTo(pts[i].x, pts[i].y);
+      return;
+    }
     if (n === 2) {
       c.lineTo(pts[1].x, pts[1].y);
       return;
     }
-    const m0 = mid(pts[0], pts[1]);
-    c.lineTo(m0.x, m0.y);
-    for (let i = 1; i < n - 1; i++) {
-      const m = mid(pts[i], pts[i + 1]);
-      c.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y);
+    if (n === 3) {
+      c.quadraticCurveTo(pts[1].x, pts[1].y, pts[2].x, pts[2].y);
+      return;
     }
-    c.lineTo(pts[n - 1].x, pts[n - 1].y);
+    // Сглаживание кубическими B-сплайнами (Catmull-Rom → Bezier):
+    // кривая проходит ближе к опорным точкам, без «срезания» углов
+    const t = 0.5;
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = pts[i === 0 ? 0 : i - 1];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2 < n ? i + 2 : n - 1];
+      c.bezierCurveTo(
+        p1.x + (p2.x - p0.x) * t / 3, p1.y + (p2.y - p0.y) * t / 3,
+        p2.x - (p3.x - p1.x) * t / 3, p2.y - (p3.y - p1.y) * t / 3,
+        p2.x, p2.y
+      );
+    }
   }
 
   function getShapeGeometry(s) {
@@ -2976,7 +4269,41 @@
     c.globalAlpha = 1;
   }
 
+  /* Заливка хранится как готовая маска области (PNG).
+     Кэш нужен, чтобы не пересоздавать Image при каждой перерисовке. */
+  const wandFillImages = new Map();
+
+  function getWandFillImage(src) {
+    let img = wandFillImages.get(src);
+    if (!img) {
+      img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { redrawAll(); };
+      img.src = src;
+      wandFillImages.set(src, img);
+    }
+    return img;
+  }
+
   function renderStroke(s, targetCtx = ctx) {
+    if (s.kind === 'wand') {
+      if (s.style === 'fill') {
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.globalAlpha = (s.opacity !== undefined && s.opacity !== null) ? s.opacity : 1;
+        targetCtx.fillStyle = s.color;
+        if (s.image) {
+          const img = getWandFillImage(s.image);
+          if (img.complete && img.naturalWidth) {
+            targetCtx.drawImage(img, s.rect.x, s.rect.y, s.rect.w, s.rect.h);
+          }
+        } else {
+          targetCtx.fillRect(s.rect.x, s.rect.y, s.rect.w, s.rect.h);
+        }
+        targetCtx.restore();
+      }
+      return;
+    }
     if (s.kind === 'shape') {
       renderShape(s, targetCtx);
       return;
@@ -2989,6 +4316,158 @@
     targetCtx.globalAlpha = 1;
   }
 
+  /* ---------- Отрисовка слоя с эффектами волшебной палочки ---------- */
+  function applyCutRects(c, rects) {
+    if (!rects || !rects.length) return;
+    const w = Math.max(1, window.innerWidth || canvas.clientWidth || 1);
+    const h = Math.max(1, window.innerHeight || canvas.clientHeight || 1);
+    for (const r of rects) {
+      // Оставляем всё, что снаружи рамки: рамка «вырезается» из рисунка.
+      c.beginPath();
+      c.rect(0, 0, w, h);
+      c.rect(r.x, r.y, r.w, r.h);
+      c.clip('evenodd');
+    }
+  }
+
+  function roundedRectPath(c, x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.lineTo(x + w - rr, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rr);
+    c.lineTo(x + w, y + h - rr);
+    c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    c.lineTo(x + rr, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rr);
+    c.lineTo(x, y + rr);
+    c.quadraticCurveTo(x, y, x + rr, y);
+    c.closePath();
+  }
+
+  function wandRectHasStrokes(rect, list) {
+    return rect && list.some(t =>
+      t && (t.kind === 'pen' || t.kind === 'shape') &&
+      strokeIntersectsBox(t, rect.x, rect.y, rect.x + rect.w, rect.y + rect.h)
+    );
+  }
+
+  function renderWandDecoration(s, list, clips, c) {
+    const rect = s.rect;
+    if (!wandRectHasStrokes(rect, list)) return;
+    const baseAlpha = (s.opacity !== undefined && s.opacity !== null) ? s.opacity : 0.5;
+
+    c.save();
+    applyCutRects(c, clips);
+    c.globalCompositeOperation = 'source-over';
+
+    if (s.style === 'back') {
+      /* Задний: постоянная подсветка области под штрихами */
+      c.fillStyle = s.color;
+      c.globalAlpha = baseAlpha * 0.55;
+      for (const t of list) {
+        if (!t || (t.kind !== 'pen' && t.kind !== 'shape')) continue;
+        if (!strokeIntersectsBox(t, rect.x, rect.y, rect.x + rect.w, rect.y + rect.h)) continue;
+        const b = getStrokeBounds(t);
+        const pad = 5;
+        roundedRectPath(c, b.minX - pad, b.minY - pad,
+          (b.maxX - b.minX) + pad * 2, (b.maxY - b.minY) + pad * 2, 9);
+        c.fill();
+      }
+    } else if (s.style === 'glow') {
+      /* Свет: только мягкое свечение вокруг штриха, без сплошной обводки */
+      for (const t of list) {
+        if (!t || (t.kind !== 'pen' && t.kind !== 'shape')) continue;
+        if (!strokeIntersectsBox(t, rect.x, rect.y, rect.x + rect.w, rect.y + rect.h)) continue;
+        const tinted = {
+          kind: t.kind,
+          shapeType: t.shapeType,
+          origin: t.origin,
+          end: t.end,
+          points: t.points,
+          color: s.color,
+          alpha: baseAlpha,
+          size: t.size + 3
+        };
+        c.save();
+        if (typeof c.filter === 'string') {
+          c.filter = 'blur(' + Math.max(8, Math.round(t.size * 2.4)) + 'px)';
+          renderStroke(tinted, c);
+        } else {
+          // Браузер без canvas-фильтра: мягкое свечение слоями без чёткой обводки
+          for (let layer = 4; layer >= 1; layer--) {
+            tinted.size = t.size + layer * 7;
+            tinted.alpha = baseAlpha * 0.14;
+            renderStroke(tinted, c);
+          }
+        }
+        c.restore();
+      }
+    } else {
+      /* Контур: обводка штрихов цветом палочки */
+      for (const t of list) {
+        if (!t || (t.kind !== 'pen' && t.kind !== 'shape')) continue;
+        if (!strokeIntersectsBox(t, rect.x, rect.y, rect.x + rect.w, rect.y + rect.h)) continue;
+        const tinted = {
+          kind: t.kind,
+          shapeType: t.shapeType,
+          origin: t.origin,
+          end: t.end,
+          points: t.points,
+          color: s.color,
+          alpha: baseAlpha,
+          size: t.size + 7
+        };
+        renderStroke(tinted, c);
+      }
+    }
+
+    c.restore();
+  }
+
+  function renderStrokeList(list, c, opts) {
+    const boundariesOnly = !!(opts && opts.boundariesOnly);
+    const n = list.length;
+    const clipsAfter = new Array(n);
+    const crops = [];
+    for (let i = n - 1; i >= 0; i--) {
+      clipsAfter[i] = crops.slice();
+      const s = list[i];
+      if (s && s.kind === 'wand' && s.style === 'crop') crops.push(s.rect);
+    }
+
+    // Задний/Свет/Контур и заливка рисуются под штрихами
+    if (!boundariesOnly) {
+      for (let i = 0; i < n; i++) {
+        const s = list[i];
+        if (s && s.kind === 'wand' &&
+            (s.style === 'back' || s.style === 'glow' || s.style === 'outline')) {
+          renderWandDecoration(s, list, clipsAfter[i], c);
+        } else if (s && s.kind === 'wand' && s.style === 'fill') {
+          c.save();
+          applyCutRects(c, clipsAfter[i]);
+          renderStroke(s, c);
+          c.restore();
+        }
+      }
+    }
+
+    for (let i = 0; i < n; i++) {
+      const s = list[i];
+      if (!s) continue;
+      if (s.kind === 'wand' &&
+          (boundariesOnly ||
+           s.style === 'back' || s.style === 'glow' || s.style === 'outline' ||
+           s.style === 'crop' || s.style === 'fill')) {
+        continue;
+      }
+      c.save();
+      applyCutRects(c, clipsAfter[i]);
+      renderStroke(s, c);
+      c.restore();
+    }
+  }
+
   function clearLayer(c, cv) {
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -2998,10 +4477,11 @@
 
   function redrawAll() {
     clearLayer(ctx, canvas);
-    for (const s of strokes) renderStroke(s, ctx);
-    if (current) renderStroke(current, ctx);
+    renderStrokeList(strokes, ctx);
+    for (const sess of drawSessions.values()) {
+      renderStroke(sess.stroke, ctx);
+    }
     renderSelectionOverlay();
-    updateCursorDebug();
   }
 
   /* ---------- Выделение, слои и перетаскивание объектов ---------- */
@@ -3100,6 +4580,230 @@
     return !(b.maxX < rx1 || b.minX > rx2 || b.maxY < ry1 || b.minY > ry2);
   }
 
+  function pointSegmentDistSq(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+    t = Math.max(0, Math.min(1, t));
+    const qx = ax + dx * t;
+    const qy = ay + dy * t;
+    return (px - qx) * (px - qx) + (py - qy) * (py - qy);
+  }
+
+  /* ---------- Ластик: стирает часть штриха, а не объект целиком ---------- */
+  function densifyPolyline(points, step) {
+    if (!points || !points.length) return [];
+    if (points.length === 1) return [{ x: points[0].x, y: points[0].y }];
+    const out = [{ x: points[0].x, y: points[0].y }];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      const n = Math.max(1, Math.ceil(d / step));
+      for (let j = 1; j <= n; j++) {
+        out.push({ x: a.x + (b.x - a.x) * (j / n), y: a.y + (b.y - a.y) * (j / n) });
+      }
+    }
+    return out;
+  }
+
+  function distanceToPathSq(p, path) {
+    if (!path || !path.length) return Infinity;
+    if (path.length === 1) {
+      const dx = p.x - path[0].x;
+      const dy = p.y - path[0].y;
+      return dx * dx + dy * dy;
+    }
+    let best = Infinity;
+    for (let i = 0; i < path.length - 1; i++) {
+      const d = pointSegmentDistSq(p.x, p.y, path[i].x, path[i].y, path[i + 1].x, path[i + 1].y);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  function splitPolylineByEraser(points, samples, radius) {
+    const dense = densifyPolyline(points, 2);
+    if (!dense.length) return null;
+    const rSq = radius * radius;
+    const flags = new Array(dense.length);
+    let removedAny = false;
+    for (let i = 0; i < dense.length; i++) {
+      const inside = distanceToPathSq(dense[i], samples) <= rSq;
+      flags[i] = !inside;
+      if (inside) removedAny = true;
+    }
+    if (!removedAny) return null;
+
+    const runs = [];
+    let run = [];
+    for (let i = 0; i < dense.length; i++) {
+      if (flags[i]) {
+        run.push(dense[i]);
+      } else if (run.length) {
+        runs.push(run);
+        run = [];
+      }
+    }
+    if (run.length) runs.push(run);
+    return runs.filter(r => r.length >= 2);
+  }
+
+  function shapeOutlinePolylines(s) {
+    const g = getShapeGeometry(s);
+    const cos = Math.cos(g.angle);
+    const sin = Math.sin(g.angle);
+    const toWorld = (lx, ly) => ({
+      x: g.ox + lx * cos - ly * sin,
+      y: g.oy + lx * sin + ly * cos
+    });
+
+    if (s.shapeType === 'square') {
+      const side = g.dist;
+      return [[
+        toWorld(0, -side / 2),
+        toWorld(side, -side / 2),
+        toWorld(side, side / 2),
+        toWorld(0, side / 2),
+        toWorld(0, -side / 2)
+      ]];
+    }
+    if (s.shapeType === 'circle') {
+      const r = Math.max(0.5, g.dist / 2);
+      const n = 96;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        pts.push(toWorld(r + Math.cos(a) * r, Math.sin(a) * r));
+      }
+      return [pts];
+    }
+
+    const headLen = Math.min(g.dist * 0.35, Math.max(12, s.size * 3.4));
+    const headAngle = Math.PI / 6;
+    return [
+      [toWorld(0, 0), toWorld(g.dist, 0)],
+      [
+        toWorld(g.dist - headLen * Math.cos(headAngle), -headLen * Math.sin(headAngle)),
+        toWorld(g.dist, 0),
+        toWorld(g.dist - headLen * Math.cos(headAngle), headLen * Math.sin(headAngle))
+      ]
+    ];
+  }
+
+  function makeErasedPenStroke(source, points, sharp) {
+    const copy = {
+      kind: 'pen',
+      color: source.color,
+      size: source.size,
+      points: points.map(p => ({ x: p.x, y: p.y }))
+    };
+    if (source.alpha !== undefined && source.alpha !== null) copy.alpha = source.alpha;
+    if (sharp) copy.sharp = true;
+    return copy;
+  }
+
+  function eraseStrokesAlong(a, b) {
+    const from = a || b;
+    const dist = Math.hypot(b.x - from.x, b.y - from.y);
+    const step = Math.max(3, eraserSize * 0.32);
+    const count = Math.max(1, Math.ceil(dist / step));
+    const samples = [];
+    for (let i = 0; i <= count; i++) {
+      samples.push({
+        x: from.x + (b.x - from.x) * (i / count),
+        y: from.y + (b.y - from.y) * (i / count)
+      });
+    }
+
+    const radius = eraserSize / 2;
+    const expand = radius + 8;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of samples) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+
+    const next = [];
+    let changed = false;
+
+    for (const s of strokes) {
+      if (!isSelectable(s)) {
+        next.push(s);
+        continue;
+      }
+      const bnds = getStrokeBounds(s);
+      if (bnds.maxX < minX - expand || bnds.minX > maxX + expand ||
+          bnds.maxY < minY - expand || bnds.minY > maxY + expand) {
+        next.push(s);
+        continue;
+      }
+
+      if (s.kind === 'pen') {
+        const cutRadius = radius + s.size / 2;
+        const runs = splitPolylineByEraser(s.points, samples, cutRadius);
+        if (!runs) {
+          next.push(s);
+          continue;
+        }
+        changed = true;
+        selectedStrokes.delete(s);
+        for (const pts of runs) {
+          next.push(makeErasedPenStroke(s, pts, s.sharp));
+        }
+      } else {
+        const cutRadius = radius + s.size / 2;
+        const geometry = getShapeGeometry(s);
+        if (geometry.dist < 0.5) {
+          if (distanceToPathSq({ x: geometry.ox, y: geometry.oy }, samples) <= cutRadius * cutRadius) {
+            changed = true;
+            selectedStrokes.delete(s);
+          } else {
+            next.push(s);
+          }
+          continue;
+        }
+        const polylines = shapeOutlinePolylines(s);
+        const pieces = [];
+        let touched = false;
+        for (const poly of polylines) {
+          const runs = splitPolylineByEraser(poly, samples, cutRadius);
+          if (runs) {
+            touched = true;
+            pieces.push(...runs);
+          } else {
+            pieces.push(poly);
+          }
+        }
+        if (!touched) {
+          next.push(s);
+          continue;
+        }
+        changed = true;
+        selectedStrokes.delete(s);
+        for (const pts of pieces) {
+          if (pts.length >= 2) next.push(makeErasedPenStroke(s, pts, true));
+        }
+      }
+    }
+
+    if (!changed) return false;
+
+    if (!eraserUndoPushed) {
+      pushUndo();
+      eraserUndoPushed = true;
+    }
+    strokes = next;
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+    return true;
+  }
+
   function pruneSelection() {
     for (const s of Array.from(selectedStrokes)) {
       if (!strokes.includes(s) || !isSelectable(s)) selectedStrokes.delete(s);
@@ -3111,7 +4815,6 @@
     const isDraggingMove = selDrag && selDrag.mode === 'move';
     if (tool !== 'cursor' || slidesOpen || boardSettingsDrawerOpen || isDraggingMove || !selectedStrokes.size) {
       selectionBar.classList.remove('visible');
-      selectionBar.style.transform = 'translate3d(-9999px, -9999px, 0) scale(0.92)';
       return;
     }
 
@@ -3130,21 +4833,23 @@
     const maxIdx = Math.max(...indices);
     selLayerDownBtn.disabled = minIdx <= 0;
     selLayerUpBtn.disabled = maxIdx >= strokes.length - 1;
+    selPasteBtn.disabled = !strokeClipboard.length;
 
     selectionBar.classList.add('visible');
-    selectionBar.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
-    const barRect = selectionBar.getBoundingClientRect();
+    const barWidth = selectionBar.offsetWidth;
+    const barHeight = selectionBar.offsetHeight;
     const centerX = (box.minX + box.maxX) / 2;
-    let x = centerX - barRect.width / 2;
-    let y = box.minY - barRect.height - 10;
+    let x = centerX - barWidth / 2;
+    let y = box.minY - barHeight - 10;
 
     const pad = 10;
-    x = Math.max(pad, Math.min(window.innerWidth - barRect.width - pad, x));
+    x = Math.max(pad, Math.min(window.innerWidth - barWidth - pad, x));
     if (y < pad) {
-      y = Math.min(window.innerHeight - barRect.height - pad, box.maxY + 10);
+      y = Math.min(window.innerHeight - barHeight - pad, box.maxY + 10);
     }
 
-    selectionBar.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) scale(1)`;
+    selectionBar.style.left = Math.round(x) + 'px';
+    selectionBar.style.top = Math.round(y) + 'px';
   }
 
   function clearSelection() {
@@ -3154,13 +4859,13 @@
     if (tool === 'cursor') {
       canvas.style.cursor = 'default';
       renderSelectionOverlay();
-      updateCursorDebug();
     }
   }
 
   function renderSelectionOverlay() {
     clearLayer(cursorCtx, cursorCanvas);
     if (tool !== 'cursor') {
+      drawStrokeFlashes();
       syncSelectionBar();
       return;
     }
@@ -3169,7 +4874,7 @@
     const box = getSelectionBox();
     if (box) {
       cursorCtx.save();
-      cursorCtx.strokeStyle = '#1a1a1a';
+      cursorCtx.strokeStyle = accentColor;
       cursorCtx.lineWidth = 2.5;
       cursorCtx.setLineDash([6, 4]);
       cursorCtx.strokeRect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY);
@@ -3182,9 +4887,9 @@
       const w = Math.abs(selDrag.curX - selDrag.startX);
       const h = Math.abs(selDrag.curY - selDrag.startY);
       cursorCtx.save();
-      cursorCtx.fillStyle = 'rgba(26, 26, 26, 0.1)';
+      cursorCtx.fillStyle = hexToRgba(accentColor, 0.1);
       cursorCtx.fillRect(x, y, w, h);
-      cursorCtx.strokeStyle = '#1a1a1a';
+      cursorCtx.strokeStyle = accentColor;
       cursorCtx.lineWidth = 2;
       cursorCtx.setLineDash([5, 3]);
       cursorCtx.strokeRect(x, y, w, h);
@@ -3250,10 +4955,66 @@
     updateHistoryButtons();
   }
 
-  selDeleteBtn.addEventListener('click', (e) => {
+  function translateStroke(s, dx, dy) {
+    if (s.kind === 'shape') {
+      s.origin = { x: s.origin.x + dx, y: s.origin.y + dy };
+      s.end = { x: s.end.x + dx, y: s.end.y + dy };
+    } else if (s.kind === 'wand') {
+      s.rect = { x: s.rect.x + dx, y: s.rect.y + dy, w: s.rect.w, h: s.rect.h };
+    } else if (s.points) {
+      s.points = s.points.map(p => ({ x: p.x + dx, y: p.y + dy }));
+    }
+  }
+
+  function copySelectedStrokes() {
+    pruneSelection();
+    if (!selectedStrokes.size) return;
+    strokeClipboard = cloneStrokesArray(Array.from(selectedStrokes));
+    pasteShift = 0;
+    selPasteBtn.disabled = false;
+  }
+
+  function insertStrokesCopies(source, dx, dy) {
+    if (!source.length) return;
+    pushUndo();
+    const copies = cloneStrokesArray(source);
+    for (const s of copies) translateStroke(s, dx, dy);
+    strokes.push(...copies);
+    selectedStrokes = new Set(copies);
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+    syncSelectionBar();
+  }
+
+  function pasteStrokes() {
+    if (!strokeClipboard.length) return;
+    pasteShift += 24;
+    insertStrokesCopies(strokeClipboard, pasteShift, pasteShift);
+  }
+
+  function duplicateSelectedStrokes() {
+    pruneSelection();
+    if (!selectedStrokes.size) return;
+    insertStrokesCopies(Array.from(selectedStrokes), 24, 24);
+  }
+
+  selCopyBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    deleteSelectedStrokes();
+    copySelectedStrokes();
   });
+
+  selPasteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pasteStrokes();
+  });
+
+  selDuplicateBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    duplicateSelectedStrokes();
+  });
+
 
   selLayerDownBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -3300,7 +5061,6 @@
       }
       selectedStrokes = next;
       renderSelectionOverlay();
-      updateCursorDebug('выделяем');
     } else if (selDrag.mode === 'move') {
       const dx = x - selDrag.startX;
       const dy = y - selDrag.startY;
@@ -3357,7 +5117,7 @@
     gridCtx.setTransform(1, 0, 0, 1, 0, 0);
     gridCtx.clearRect(0, 0, W, H);
 
-    gridCtx.fillStyle = hexToRgba(gridColor, gridAlpha);
+    gridCtx.fillStyle = hexToRgba(monoColorMode ? '#ffffff' : gridColor, gridAlpha);
 
     if (gridStyle === 'dots') {
       const r = Math.max(1, gridThickness * dpr * 0.8);
@@ -3371,6 +5131,24 @@
         }
       }
       gridCtx.fill();
+    } else if (gridStyle === 'cross') {
+      // «Крестики»: маленькие плюсики в узлах сетки
+      const armLen = Math.max(2, Math.round(4 * dpr * Math.min(gridStepX, gridStepY) / 38));
+      const cw = Math.max(1, Math.round(gridThickness * dpr * 0.9));
+      gridCtx.beginPath();
+      for (let x = 0; x <= w + 0.5; x += gridStepX) {
+        const px = Math.round(x * dpr);
+        for (let y = 0; y <= h + 0.5; y += gridStepY) {
+          const py = Math.round(y * dpr);
+          gridCtx.moveTo(px - armLen, py);
+          gridCtx.lineTo(px + armLen, py);
+          gridCtx.moveTo(px, py - armLen);
+          gridCtx.lineTo(px, py + armLen);
+        }
+      }
+      gridCtx.lineWidth = cw;
+      gridCtx.strokeStyle = gridCtx.fillStyle;
+      gridCtx.stroke();
     } else {
       const lineW = Math.max(1, Math.round(gridThickness * dpr));
       for (let x = 0; x <= w + 0.5; x += gridStepX) {
@@ -3411,11 +5189,14 @@
       renderSelectionOverlay();
       return;
     }
-    clearLayer(cursorCtx, cursorCanvas);
+    renderNonCursorOverlay();
   }
 
-  function drawRing(p) {
-    clearLayer(cursorCtx, cursorCanvas);
+  function drawRing(p, skipRedraw = false) {
+    if (!skipRedraw) {
+      clearLayer(cursorCtx, cursorCanvas);
+      drawStrokeFlashes();
+    }
     if (tool !== 'eraser') return;
     const r = eraserSize / 2;
     cursorCtx.beginPath();
@@ -3428,40 +5209,300 @@
     cursorCtx.stroke();
   }
 
+  /* ---------- Волшебная палочка: рамка, эффекты, увеличение ---------- */
+  function wandRectFromDrag(d) {
+    const x = Math.min(d.startX, d.curX);
+    const y = Math.min(d.startY, d.curY);
+    return { x, y, w: Math.abs(d.curX - d.startX), h: Math.abs(d.curY - d.startY) };
+  }
+
+  function renderWandOverlay() {
+    clearLayer(cursorCtx, cursorCanvas);
+    drawStrokeFlashes();
+    if (!wandDrag) return;
+    const r = wandRectFromDrag(wandDrag);
+    if (r.w < 1 && r.h < 1) return;
+    cursorCtx.save();
+    cursorCtx.globalCompositeOperation = 'source-over';
+    cursorCtx.fillStyle = hexToRgba(penColor, 0.12);
+    cursorCtx.fillRect(r.x, r.y, r.w, r.h);
+    cursorCtx.strokeStyle = accentColor;
+    cursorCtx.lineWidth = 2;
+    cursorCtx.setLineDash([5, 3]);
+    cursorCtx.strokeRect(r.x + 1, r.y + 1, Math.max(0, r.w - 2), Math.max(0, r.h - 2));
+    cursorCtx.restore();
+  }
+
+  function scalePointAbout(p, cx, cy, k) {
+    return { x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k };
+  }
+
+  /* Заливка: заливаем замкнутую область вокруг центра рамки.
+     Если область не замкнута (цвет «протекает» к краю доски),
+     возвращаем null — тогда сработает обычная прямоугольная заливка. */
+  function buildWandFill(rect) {
+    const w = Math.max(1, Math.round(canvas.clientWidth || window.innerWidth));
+    const h = Math.max(1, Math.round(canvas.clientHeight || window.innerHeight));
+    const scaleBase = Math.min(window.devicePixelRatio || 1, 2);
+    const maxPixels = 6000000;
+    const scale = Math.max(0.5, Math.min(scaleBase, Math.sqrt(maxPixels / Math.max(1, w * h))));
+    const pw = Math.max(1, Math.round(w * scale));
+    const ph = Math.max(1, Math.round(h * scale));
+
+    const off = document.createElement('canvas');
+    off.width = pw;
+    off.height = ph;
+    const oc = off.getContext('2d', { willReadFrequently: true });
+    oc.setTransform(scale, 0, 0, scale, 0, 0);
+    renderStrokeList(strokes, oc, { boundariesOnly: true });
+
+    const pixels = oc.getImageData(0, 0, pw, ph).data;
+    const THR = 26;
+
+    const rx1 = Math.max(0, Math.min(pw - 1, Math.floor(rect.x * scale)));
+    const ry1 = Math.max(0, Math.min(ph - 1, Math.floor(rect.y * scale)));
+    const rx2 = Math.max(rx1, Math.min(pw - 1, Math.ceil((rect.x + rect.w) * scale)));
+    const ry2 = Math.max(ry1, Math.min(ph - 1, Math.ceil((rect.y + rect.h) * scale)));
+    const cx = (rx1 + rx2) / 2;
+    const cy = (ry1 + ry2) / 2;
+
+    // Ищем прозрачную точку ближе к центру рамки — это «затравка» заливки
+    let seed = -1;
+    let best = Infinity;
+    const step = 3;
+    for (let y = ry1; y <= ry2; y += step) {
+      for (let x = rx1; x <= rx2; x += step) {
+        const idx = y * pw + x;
+        if (pixels[idx * 4 + 3] >= THR) continue;
+        const d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+        if (d < best) { best = d; seed = idx; }
+      }
+    }
+    if (seed < 0) return null;
+
+    const total = pw * ph;
+    const visited = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let qh = 0, qt = 0, count = 0;
+    visited[seed] = 1;
+    queue[qt++] = seed;
+    let leaked = false;
+
+    const probe = (n) => {
+      if (!visited[n] && pixels[n * 4 + 3] < THR) {
+        visited[n] = 1;
+        queue[qt++] = n;
+      }
+    };
+
+    while (qh < qt) {
+      const idx = queue[qh++];
+      count++;
+      const x = idx % pw;
+      const y = (idx - x) / pw;
+      if (x === 0 || x === pw - 1 || y === 0 || y === ph - 1) {
+        leaked = true;
+        break;
+      }
+      if (x > 0) probe(idx - 1);
+      if (x < pw - 1) probe(idx + 1);
+      if (y > 0) probe(idx - pw);
+      if (y < ph - 1) probe(idx + pw);
+    }
+
+    if (leaked || count < 16) return null;
+
+    const out = oc.createImageData(pw, ph);
+    const rgb = hexToRgb(penColor);
+    for (let i = 0; i < total; i++) {
+      if (!visited[i]) continue;
+      const o = i * 4;
+      out.data[o] = rgb.r;
+      out.data[o + 1] = rgb.g;
+      out.data[o + 2] = rgb.b;
+      out.data[o + 3] = 255;
+    }
+    oc.putImageData(out, 0, 0);
+    return { image: off.toDataURL('image/png'), w, h };
+  }
+
+  function applyWandEffect(rect) {
+    if (!rect || rect.w < 2 || rect.h < 2) return;
+
+    if (wandStyle === 'zoom') {
+      const targets = strokes.filter(s =>
+        isSelectable(s) &&
+        strokeIntersectsBox(s, rect.x, rect.y, rect.x + rect.w, rect.y + rect.h)
+      );
+      if (!targets.length) return;
+      pushUndo();
+      const cx = rect.x + rect.w / 2;
+      const cy = rect.y + rect.h / 2;
+      const k = 1.4;
+      for (const s of targets) {
+        if (s.kind === 'shape') {
+          s.origin = scalePointAbout(s.origin, cx, cy, k);
+          s.end = scalePointAbout(s.end, cx, cy, k);
+        } else {
+          s.points = s.points.map(p => scalePointAbout(p, cx, cy, k));
+        }
+      }
+      redoStack = [];
+      persistActiveSlide();
+      redrawAll();
+      updateHistoryButtons();
+      return;
+    }
+
+    if (wandStyle === 'fill') {
+      const region = buildWandFill(rect);
+      pushUndo();
+      const effect = {
+        kind: 'wand',
+        style: 'fill',
+        color: penColor,
+        opacity: wandOpacity,
+        rect: region
+          ? { x: 0, y: 0, w: region.w, h: region.h }
+          : { x: rect.x, y: rect.y, w: rect.w, h: rect.h }
+      };
+      if (region) effect.image = region.image;
+      strokes.push(effect);
+      redoStack = [];
+      persistActiveSlide();
+      redrawAll();
+      updateHistoryButtons();
+      return;
+    }
+
+    /* Задний/Свет/Контур без штрихов внутри области не дадут видимого результата */
+    if ((wandStyle === 'back' || wandStyle === 'glow' || wandStyle === 'outline') &&
+        !wandRectHasStrokes(rect, strokes)) {
+      return;
+    }
+
+    pushUndo();
+    strokes.push({
+      kind: 'wand',
+      style: wandStyle,
+      color: penColor,
+      opacity: wandOpacity,
+      rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h }
+    });
+    redoStack = [];
+    persistActiveSlide();
+    redrawAll();
+    updateHistoryButtons();
+  }
+
+  function finishWand(e) {
+    if (!wandDrag) return;
+    const drag = wandDrag;
+    wandDrag = null;
+    if (drag.pointerId !== undefined) {
+      try { canvas.releasePointerCapture(drag.pointerId); } catch (err) {}
+    }
+    if (e && e.type === 'pointercancel') {
+      clearRing();
+      return;
+    }
+    if (e && e.clientX !== undefined) {
+      const p = pointerPos(e);
+      drag.curX = p.x;
+      drag.curY = p.y;
+    }
+    let rect = wandRectFromDrag(drag);
+    if (rect.w < 8 && rect.h < 8) {
+      const pad = 16;
+      rect = { x: rect.x - pad, y: rect.y - pad, w: rect.w + pad * 2, h: rect.h + pad * 2 };
+    }
+    applyWandEffect(rect);
+    clearRing();
+  }
+
+  /* Карандаш цепляется за конец уже нарисованного штриха: объекты
+     соединяются без щели, даже если у них разные цвета. */
+  function snapPenPoint(p, exclude) {
+    const limit = Math.max(14, penSize * 3);
+    let best = null;
+    let bestD = limit;
+    for (const s of strokes) {
+      if (!s || s.kind !== 'pen' || s === exclude || !s.points || !s.points.length) continue;
+      const anchors = s.points.length > 1
+        ? [s.points[0], s.points[s.points.length - 1]]
+        : [s.points[0]];
+      for (const pt of anchors) {
+        const d = Math.hypot(pt.x - p.x, pt.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = pt;
+        }
+      }
+    }
+    return best ? { x: best.x, y: best.y } : { x: p.x, y: p.y };
+  }
+
   const pointerPos = (e) => {
     const rect = sceneEl.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
 
-  let smX = null, smY = null, smT = 0;
   const MIN_DIST_SQ = 2.25;
   const MAX_LAG = 6;
 
-  function resetSmoothing(p, t) {
-    smX = p.x; smY = p.y;
-    smT = (t !== undefined && isFinite(t)) ? t : performance.now();
+  function createSmoothingState(p, t) {
+    return {
+      x: p.x,
+      y: p.y,
+      t: (t !== undefined && isFinite(t)) ? t : performance.now(),
+      vx: 0,
+      vy: 0
+    };
   }
 
-  function smoothInput(p, t) {
+  /* Умное сглаживание: чем быстрее движение, тем меньше фильтр давит
+     сигнал (нет «желе» на быстрых штрихах и нет дрожи на медленных).
+     Плюс лёгкая компенсация систематического запаздывания по скорости. */
+  function smoothInputState(state, p, t) {
     if (t === undefined || !isFinite(t)) t = performance.now();
-    if (smX === null) {
-      smX = p.x; smY = p.y; smT = t;
-      return { x: smX, y: smY };
-    }
-    const rawDt = t - smT;
+    const rawDt = t - state.t;
     const dt = (rawDt > 0 && rawDt < 1000) ? rawDt / 1000 : 0.016;
-    const a = smoothTau > 0 ? (1 - Math.exp(-dt / smoothTau)) : 1;
-    smX += (p.x - smX) * a;
-    smY += (p.y - smY) * a;
-    smT = t;
 
-    const dx = p.x - smX, dy = p.y - smY;
+    // скорость входа (px/с) и адаптивная сила сглаживания
+    const inVX = (p.x - state.x) / Math.max(dt, 1e-3);
+    const inVY = (p.y - state.y) / Math.max(dt, 1e-3);
+    const speed = Math.hypot(inVX, inVY);
+
+    // базовая альфа из уровня (0..1): 1/8..1 быстро, ..~1/24 медленно
+    const baseA = 1 / (24 - 16 * smoothLevel);
+    // на высокой скорости фильтр раскрывается до почти 1
+    const speedBoost = speed > 700 ? 1 : speed / 700;
+    let a = baseA + (1 - baseA) * (speedBoost * speedBoost) * smoothLevel;
+    if (smoothLevel <= 0) a = 1;
+    a = Math.min(1, Math.max(0.05, a));
+
+    const prevX = state.x, prevY = state.y;
+    state.x += (p.x - state.x) * a;
+    state.y += (p.y - state.y) * a;
+
+    // приращение сглаженной точки за шаг (px) — для компенсации лага
+    state.vx = state.x - prevX;
+    state.vy = state.y - prevY;
+    state.t = t;
+
+    // сдвигаем выход вперёд на долю отставания, пропорциональную (1 - a)
+    const lagK = (1 - a) * 0.5;
+    let outX = state.x + state.vx * lagK;
+    let outY = state.y + state.vy * lagK;
+
+    const dx = p.x - outX, dy = p.y - outY;
     const d = Math.hypot(dx, dy);
     if (d > MAX_LAG) {
-      smX = p.x - dx / d * MAX_LAG;
-      smY = p.y - dy / d * MAX_LAG;
+      outX = p.x - dx / d * MAX_LAG;
+      outY = p.y - dy / d * MAX_LAG;
+      state.x = outX; state.y = outY;
     }
-    return { x: smX, y: smY };
+    return { x: outX, y: outY };
   }
 
   let liveSnap = document.createElement('canvas');
@@ -3471,27 +5512,33 @@
     if (liveSnap.width !== canvas.width || liveSnap.height !== canvas.height) {
       liveSnap.width = canvas.width;
       liveSnap.height = canvas.height;
-    } else {
-      liveSnap.getContext('2d').clearRect(0, 0, liveSnap.width, liveSnap.height);
     }
-    liveSnap.getContext('2d').drawImage(canvas, 0, 0);
+    const c = liveSnap.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, liveSnap.width, liveSnap.height);
+    const cssW = parseFloat(canvas.style.width) || canvas.width;
+    const dpr = canvas.width / Math.max(1, cssW);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderStrokeList(strokes, c);
   }
 
   function redrawLive() {
-    if (!current) return;
+    if (!drawSessions.size) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(liveSnap, 0, 0);
     ctx.restore();
-    renderStroke(current, ctx);
+    for (const sess of drawSessions.values()) {
+      renderStroke(sess.stroke, ctx);
+    }
   }
 
   function scheduleLiveRedraw() {
     if (liveRAF) return;
     liveRAF = requestAnimationFrame(() => {
       liveRAF = 0;
-      if (drawing && current) redrawLive();
+      if (drawSessions.size) redrawLive();
     });
   }
 
@@ -3500,6 +5547,7 @@
   }
 
   function scheduleHideDock() {
+    if (!dockAutoHide) return;
     clearTimeout(dockHideTimer);
     dockHideTimer = setTimeout(() => {
       if (drawing) {
@@ -3517,13 +5565,154 @@
     slidesDock.classList.remove('hidden');
   }
 
+  function updateDrawingState() {
+    drawing = drawSessions.size > 0 || eraserSessions.size > 0;
+  }
+
+  function isPalmPointer(e) {
+    return eraseWithPalm && e.pointerType === 'touch' && (e.width || 0) >= 60;
+  }
+
+  function beginEraserPointer(e, p, palm) {
+    if (eraserSessions.has(e.pointerId)) return;
+    if (eraserSessions.size === 0) eraserUndoPushed = false;
+    eraserSessions.set(e.pointerId, p);
+    if (palm && tool !== 'eraser') eraserBtn.classList.add('palm-active');
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    lastPointerPos = p;
+    scheduleHideDock();
+    eraseStrokesAlong(p, p);
+    drawRing(p);
+    updateDrawingState();
+  }
+
+  function beginDrawPointer(e, p, isShape) {
+    if (drawSessions.has(e.pointerId)) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+    let stroke;
+    if (isShape) {
+      stroke = {
+        kind: 'shape',
+        shapeType,
+        color: penColor,
+        size: penSize,
+        origin: { x: p.x, y: p.y },
+        end: { x: p.x, y: p.y }
+      };
+    } else {
+      p = snapPenPoint(p, null);
+      stroke = {
+        kind: 'pen',
+        color: penColor,
+        size: penSize,
+        points: [{ x: p.x, y: p.y }]
+      };
+    }
+
+    drawSessions.set(e.pointerId, {
+      stroke,
+      smooth: createSmoothingState(p, e.timeStamp),
+      lastPos: p,
+      isShape: !!isShape
+    });
+    if (drawSessions.size === 1) takeSnapshot();
+    lastPointerPos = p;
+    scheduleHideDock();
+    updateDrawingState();
+    scheduleLiveRedraw();
+    drawRing(p);
+  }
+
+  function finishDrawPointer(id, e) {
+    const sess = drawSessions.get(id);
+    if (!sess) return;
+    drawSessions.delete(id);
+    const stroke = sess.stroke;
+
+    if (stroke.kind === 'shape') {
+      if (e && e.type === 'pointerup') {
+        stroke.end = pointerPos(e);
+      }
+    } else {
+      if (e && e.type === 'pointerup') {
+        const p = pointerPos(e);
+        const last = stroke.points[stroke.points.length - 1];
+        const dx = p.x - last.x, dy = p.y - last.y;
+        if (dx * dx + dy * dy > 1) stroke.points.push({ x: p.x, y: p.y });
+      }
+      const last = stroke.points[stroke.points.length - 1];
+      const snapped = snapPenPoint(last, stroke);
+      if (snapped.x !== last.x || snapped.y !== last.y) {
+        if (stroke.points.length === 1) stroke.points[0] = snapped;
+        else stroke.points[stroke.points.length - 1] = snapped;
+      }
+    }
+
+    pushUndo();
+    strokes.push(stroke);
+    redoStack = [];
+    persistActiveSlide();
+    updateHistoryButtons();
+    triggerStrokeFlash(stroke);
+    updateDrawingState();
+
+    if (drawSessions.size) {
+      takeSnapshot();
+      scheduleLiveRedraw();
+    } else {
+      cancelLiveRedraw();
+      redrawAll();
+    }
+
+    if (stroke.kind === 'shape') {
+      let anotherShape = false;
+      for (const s of drawSessions.values()) {
+        if (s.isShape) anotherShape = true;
+      }
+      if (!anotherShape) setShapePlacing(false);
+    }
+  }
+
   function startStroke(e) {
     if (boardSettingsDrawerOpen) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     const p = pointerPos(e);
 
+    if (followEnabled && (e.pointerType === 'pen' || e.pointerType === 'touch')) {
+      followDockToPoint(e.clientX);
+    }
+    blinkPressAt(e.clientX, e.clientY);
+
+    /* Палм-реджект: широкое касание ладони временно стирает */
+    if (isPalmPointer(e)) {
+      beginEraserPointer(e, p, true);
+      return;
+    }
+
+    if (tool === 'eraser') {
+      beginEraserPointer(e, p, false);
+      return;
+    }
+
+    if (tool === 'wand') {
+      if (wandDrag) return;
+      wandDrag = {
+        startX: p.x,
+        startY: p.y,
+        curX: p.x,
+        curY: p.y,
+        pointerId: e.pointerId
+      };
+      canvas.style.cursor = 'crosshair';
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      renderWandOverlay();
+      return;
+    }
+
     if (tool === 'cursor') {
+      if (selDrag) return;
       pruneSelection();
       const hit = findPenStrokeAt(p);
       if (hit) {
@@ -3532,7 +5721,6 @@
             selectedStrokes.delete(hit);
             renderSelectionOverlay();
             updateCursorStyle(p);
-            updateCursorDebug();
             return;
           }
           selectedStrokes.add(hit);
@@ -3554,7 +5742,6 @@
         };
         canvas.style.cursor = 'grabbing';
         renderSelectionOverlay();
-        updateCursorDebug('тянем');
       } else {
         const base = e.shiftKey ? new Set(selectedStrokes) : new Set();
         if (!e.shiftKey) selectedStrokes.clear();
@@ -3568,7 +5755,6 @@
         };
         canvas.style.cursor = 'crosshair';
         renderSelectionOverlay();
-        updateCursorDebug('рамка');
       }
       try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
       selDrag.pointerId = e.pointerId;
@@ -3580,54 +5766,46 @@
 
     if (tool === 'shapes') {
       if (!shapeSelected) return;
-      if (activePointerId !== null) return;
-      activePointerId = e.pointerId;
-      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-      drawing = true;
-      current = {
-        kind: 'shape',
-        shapeType,
-        color: penColor,
-        size: penSize,
-        origin: { x: p.x, y: p.y },
-        end: { x: p.x, y: p.y }
-      };
-      lastPointerPos = p;
-      takeSnapshot();
-      redrawLive();
+      beginDrawPointer(e, p, true);
       return;
     }
 
-    if (activePointerId !== null) return;
-    activePointerId = e.pointerId;
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    drawing = true;
-    scheduleHideDock();
-
-    resetSmoothing(p, e.timeStamp);
-    current = {
-      kind: tool === 'eraser' ? 'eraser' : 'pen',
-      color: penColor,
-      size: tool === 'eraser' ? eraserSize : penSize,
-      points: [{ x: p.x, y: p.y }]
-    };
-    lastPointerPos = p;
-    takeSnapshot();
-    redrawLive();
-    drawRing(p);
+    beginDrawPointer(e, p, false);
   }
 
   function extendStroke(e) {
     if (boardSettingsDrawerOpen) return;
-    if (tool === 'cursor') return;
-    if (!drawing || e.pointerId !== activePointerId) return;
+
+    if (eraserSessions.has(e.pointerId)) {
+      e.preventDefault();
+      const ep = pointerPos(e);
+      const prev = eraserSessions.get(e.pointerId) || ep;
+      eraseStrokesAlong(prev, ep);
+      eraserSessions.set(e.pointerId, ep);
+      lastPointerPos = ep;
+      drawRing(ep);
+      return;
+    }
+
+    if (tool === 'wand') {
+      if (!wandDrag || e.pointerId !== wandDrag.pointerId) return;
+      e.preventDefault();
+      const wp = pointerPos(e);
+      wandDrag.curX = wp.x;
+      wandDrag.curY = wp.y;
+      renderWandOverlay();
+      return;
+    }
+
+    const sess = drawSessions.get(e.pointerId);
+    if (!sess) return;
     e.preventDefault();
 
     const p = pointerPos(e);
-    if (current && current.kind === 'shape') {
-      current.end = { x: p.x, y: p.y };
+    if (sess.isShape) {
+      sess.stroke.end = { x: p.x, y: p.y };
+      sess.lastPos = p;
       scheduleLiveRedraw();
-      lastPointerPos = p;
       return;
     }
 
@@ -3637,74 +5815,69 @@
     } catch (err) { events = []; }
     if (!events || !events.length) events = [e];
 
-    const pts = current.points;
+    const pts = sess.stroke.points;
     for (const ev of events) {
-      const sp = smoothInput(pointerPos(ev), ev.timeStamp);
+      const sp = smoothInputState(sess.smooth, pointerPos(ev), ev.timeStamp);
       const last = pts[pts.length - 1];
       const dx = sp.x - last.x, dy = sp.y - last.y;
       if (dx * dx + dy * dy < MIN_DIST_SQ) continue;
       pts.push(sp);
     }
+    sess.lastPos = p;
     scheduleLiveRedraw();
-    lastPointerPos = p;
-    drawRing(p);
-  }
-
-  function finishStroke() {
-    if (!current) return;
-    cancelLiveRedraw();
-    redrawLive();
-    pushUndo();
-    strokes.push(current);
-    current = null;
-    redoStack = [];
-    persistActiveSlide();
-    updateHistoryButtons();
   }
 
   function endStroke(e) {
     if (boardSettingsDrawerOpen) return;
-    if (tool === 'cursor') return;
-    if (!drawing) return;
-    if (activePointerId !== null && e && e.pointerId !== undefined &&
-        e.pointerId !== activePointerId) return;
-    drawing = false;
-    activePointerId = null;
+    const id = e.pointerId;
 
-    if (current && current.kind === 'shape') {
-      if (e && e.type === 'pointerup') {
-        current.end = pointerPos(e);
+    if (eraserSessions.has(id)) {
+      eraserSessions.delete(id);
+      if (eraserSessions.size === 0) {
+        eraserUndoPushed = false;
+        if (tool !== 'eraser') eraserBtn.classList.remove('palm-active');
       }
-      finishStroke();
-      setShapePlacing(false);
-      showDock();
+      updateDrawingState();
+      if (!drawing) {
+        showDock();
+        clearRing();
+      }
       return;
     }
 
-    if (current && e && e.type === 'pointerup') {
-      const p = pointerPos(e);
-      const last = current.points[current.points.length - 1];
-      const dx = p.x - last.x, dy = p.y - last.y;
-      if (dx * dx + dy * dy > 1) current.points.push({ x: p.x, y: p.y });
+    if (tool === 'wand') {
+      finishWand(e);
+      return;
     }
 
-    finishStroke();
-    showDock();
-    clearRing();
+    if (drawSessions.has(id)) {
+      finishDrawPointer(id, e);
+      updateDrawingState();
+      if (!drawing) {
+        showDock();
+        clearRing();
+      }
+      return;
+    }
   }
 
   function finalizeIfDrawing() {
+    if (wandDrag) {
+      wandDrag = null;
+      clearRing();
+    }
     if (selDrag) {
       onWindowPointerUp(null);
     }
-    if (!drawing) return;
-    const wasShape = current && current.kind === 'shape';
-    drawing = false;
-    activePointerId = null;
-    finishStroke();
-    if (wasShape) {
-      setShapePlacing(false);
+    for (const id of Array.from(drawSessions.keys())) {
+      finishDrawPointer(id, null);
     }
+    eraserSessions.clear();
+    eraserUndoPushed = false;
+    if (tool !== 'eraser') eraserBtn.classList.remove('palm-active');
+    updateDrawingState();
+    cancelLiveRedraw();
+    redrawAll();
     showDock();
     clearRing();
   }
@@ -3747,14 +5920,18 @@
 
   function forgetAll() {
     cancelLiveRedraw();
+    drawSessions.clear();
+    eraserSessions.clear();
     drawing = false;
-    activePointerId = null;
-    current = null;
+    lastPointerPos = { x: 0, y: 0 };
+    if (tool !== 'eraser') eraserBtn.classList.remove('palm-active');
     strokes = [];
     selectedStrokes.clear();
     selDrag = null;
+    strokeFlashes = [];
     undoStack = [];
     redoStack = [];
+    eraserUndoPushed = false;
     persistActiveSlide();
     redrawAll();
     updateHistoryButtons();
@@ -3768,11 +5945,21 @@
     forgetBtn.disabled = !strokes.length && !undoStack.length && !redoStack.length;
   }
 
-  function positionPreview(topPx) {
-    const top = (typeof topPx === 'number')
-      ? topPx
-      : (dockFinalTop !== null ? dockFinalTop : dock.getBoundingClientRect().top);
-    preview.style.bottom = (window.innerHeight - top + 10) + 'px';
+  function positionPreview(edgePx) {
+    const rect = dock.getBoundingClientRect();
+    if (dockPos === 'top') {
+      const bottom = (typeof edgePx === 'number')
+        ? edgePx
+        : (dockFinalBottom !== null ? dockFinalBottom : rect.bottom);
+      preview.style.bottom = 'auto';
+      preview.style.top = (bottom + 10) + 'px';
+    } else {
+      const top = (typeof edgePx === 'number')
+        ? edgePx
+        : (dockFinalTop !== null ? dockFinalTop : rect.top);
+      preview.style.top = 'auto';
+      preview.style.bottom = (window.innerHeight - top + 10) + 'px';
+    }
   }
 
   function syncPreviewHorizontal() {
@@ -3784,6 +5971,10 @@
 
   function showPreview() {
     if (!settingsOpen || !settingsTool) return;
+    if (settingsTool === 'wand') {
+      hidePreview();
+      return;
+    }
     const isPen = settingsTool === 'pen' || settingsTool === 'shapes';
     const size = isPen ? penSize : eraserSize;
     const d = Math.max(size, 10);
@@ -3849,6 +6040,7 @@
       try { dockAnim.cancel(); } catch (err) {}
       dockAnim = null;
     }
+    resetDockFollow();
 
     const firstRect = dock.getBoundingClientRect();
     const r1 = getComputedStyle(dock).borderRadius;
@@ -3881,6 +6073,7 @@
 
     const lastRect = dock.getBoundingClientRect();
     dockFinalTop = lastRect.top;
+    dockFinalBottom = lastRect.bottom;
     const r2 = getComputedStyle(dock).borderRadius;
 
     const dx = startLeft - endLeft;
@@ -3913,7 +6106,7 @@
       dockAnim = null;
       dock.classList.remove('animating');
       if (settingsOpen && settingsTool) {
-        positionPreview(dockFinalTop);
+        positionPreview(dockPos === 'top' ? dockFinalBottom : dockFinalTop);
         syncPreviewHorizontal();
       }
     };
@@ -3929,6 +6122,33 @@
     sizeValue.value = v;
     updateSliderFill();
   }
+
+  function syncWandUI() {
+    wandStyleBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.wand === wandStyle);
+    });
+    const pct = Math.round(wandOpacity * 100);
+    wandOpacitySlider.value = pct;
+    wandOpacityVal.textContent = pct + '%';
+    wandOpacitySlider.style.setProperty('--fill', pct + '%');
+  }
+
+  wandStyleBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      wandStyle = btn.dataset.wand || 'back';
+      syncWandUI();
+      closeSettings();
+      setTool('wand');
+      lastClickedTool = 'wand';
+    });
+  });
+
+  wandOpacitySlider.addEventListener('input', () => {
+    wandOpacity = Math.max(0.05, Math.min(1, (+wandOpacitySlider.value) / 100));
+    const pct = Math.round(wandOpacity * 100);
+    wandOpacityVal.textContent = pct + '%';
+    wandOpacitySlider.style.setProperty('--fill', pct + '%');
+  });
 
   function selectShapeType(type) {
     shapeType = ['square', 'circle', 'arrow'].includes(type) ? type : 'square';
@@ -3951,16 +6171,18 @@
     settingsTool = forTool;
     dock.classList.toggle('pen-settings', forTool === 'pen');
     dock.classList.toggle('shapes-settings', forTool === 'shapes');
+    dock.classList.toggle('wand-settings', forTool === 'wand');
     if (forTool === 'shapes') {
       shapeChoiceBtns.forEach(btn => {
         btn.classList.toggle('active', btn.dataset.shape === shapeType);
       });
     }
+    if (forTool === 'wand') syncWandUI();
     syncSizeUI();
 
     switchDockMode(true, forTool);
     const activeSw = document.querySelector('.color-swatch.active');
-    if (activeSw && (forTool === 'pen' || forTool === 'shapes')) {
+    if (activeSw && (forTool === 'pen' || forTool === 'shapes' || forTool === 'wand')) {
       activeSw.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
     showPreview();
@@ -3974,6 +6196,7 @@
     dismissPop(false);
     dock.classList.remove('pen-settings');
     dock.classList.remove('shapes-settings');
+    dock.classList.remove('wand-settings');
     switchDockMode(false, null);
   }
 
@@ -4226,6 +6449,114 @@
   let popPrevActive = null;
   let popCloseTimer = 0;
 
+  let cpRole = 'pen';
+  let cpThemeKey = null;
+  let themePickBackup = null;
+  let reopenThemePicker = false;
+  let themePickerOpen = false;
+
+  const CP_EXAMPLES = [
+    '#1a1a1a', '#4b5563', '#9ca3af', '#ffffff',
+    '#e74c3c', '#f39c12', '#f1c40f', '#aed581',
+    '#27ae60', '#16a085', '#3498db', '#1f3a93',
+    '#9b59b6', '#e91e63', '#795548', '#ff8a80'
+  ];
+
+  function buildCpExamples() {
+    cpExamples.innerHTML = '';
+    CP_EXAMPLES.forEach(color => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cp-example';
+      b.dataset.color = color;
+      b.style.background = color;
+      b.title = color.toUpperCase();
+      b.setAttribute('aria-label', 'Цвет ' + color);
+      cpExamples.appendChild(b);
+    });
+  }
+
+  function getThemeTargetColor(key) {
+    if (key === 'bg') return boardBg;
+    if (key === 'dock') return dockSolidColor;
+    if (key === 'grid') return gridColor;
+    return accentColor;
+  }
+
+  function updateThemeTargetUI() {
+    const values = {
+      bg: boardBg,
+      dock: dockSolidColor,
+      grid: gridColor,
+      accent: accentColor
+    };
+    Object.keys(values).forEach(key => {
+      if (themeTargetDots[key]) themeTargetDots[key].style.background = values[key];
+      if (themeTargetHexes[key]) themeTargetHexes[key].textContent = values[key].toUpperCase();
+    });
+  }
+
+  function applyThemeTargetColor(key, hex) {
+    themeName = 'custom';
+    if (key === 'bg') {
+      boardBg = hex;
+    } else if (key === 'dock') {
+      dockSolidColor = hex;
+      dockBg = hexToRgba(hex, 0.62);
+    } else if (key === 'grid') {
+      gridColor = hex;
+    } else if (key === 'accent') {
+      accentColor = hex;
+    }
+    applyTheme();
+    syncDrawerUI();
+    updateThemeTargetUI();
+  }
+
+  function restoreThemeBackup() {
+    if (!themePickBackup) return;
+    boardBg = themePickBackup.bg;
+    gridColor = themePickBackup.grid;
+    dockSolidColor = themePickBackup.dock;
+    dockBg = themePickBackup.dockBg;
+    accentColor = themePickBackup.accent;
+    themeName = themePickBackup.themeName;
+    applyTheme();
+    syncDrawerUI();
+    updateThemeTargetUI();
+  }
+
+  function openThemePicker() {
+    if (themePickerOpen) return;
+    updateThemeTargetUI();
+    clearTimeout(popCloseTimer);
+    themePickerModal.hidden = false;
+    void themePickerModal.offsetWidth;
+    themePickerModal.classList.add('open');
+    themePickerOpen = true;
+  }
+
+  function closeThemePicker() {
+    if (!themePickerOpen) return;
+    themePickerOpen = false;
+    themePickerModal.classList.remove('open');
+    setTimeout(() => {
+      if (!themePickerOpen) themePickerModal.hidden = true;
+    }, 360);
+  }
+
+  function beginThemePick(key) {
+    if (!['bg', 'dock', 'grid', 'accent'].includes(key)) return;
+    reopenThemePicker = true;
+    themePickerOpen = false;
+    themePickerModal.classList.remove('open');
+    themePickerModal.hidden = true;
+    cpThemeKey = key;
+    openPop('theme', getThemeTargetColor(key));
+  }
+
+  buildCpExamples();
+
   function hsvToHex(h, s, v) {
     const f = (n) => {
       const k = (n + h / 60) % 6;
@@ -4262,26 +6593,48 @@
     cpAreaDot.style.top = ((1 - popV) * 100) + '%';
     cpHueDot.style.left = (popH / 360 * 100) + '%';
     cpPreview.style.background = hex;
+    const lower = hex.toLowerCase();
+    cpExamples.querySelectorAll('.cp-example').forEach(el => {
+      el.classList.toggle('active', el.dataset.color.toLowerCase() === lower);
+    });
     if (document.activeElement !== cpHex) {
       cpHex.value = hex.toUpperCase();
     }
   }
 
-  function applyPop() {
-    const hex = hsvToHex(popH, popS, popV);
+  function applyPickedColor(hex) {
+    if (cpRole === 'theme') {
+      applyThemeTargetColor(cpThemeKey, hex);
+      return;
+    }
     customBtn.style.background = hex;
     penColor = hex;
     syncDrawerUI();
     if (settingsOpen) showPreview();
   }
 
-  function openPop() {
+  function applyPop() {
+    applyPickedColor(hsvToHex(popH, popS, popV));
+  }
+
+  function openPop(role = 'pen', initialColor = penColor) {
     if (popOpen) return;
-    const hsv = hexToHsv(penColor);
+    cpRole = role;
+    if (role === 'theme') {
+      themePickBackup = {
+        bg: boardBg,
+        grid: gridColor,
+        dock: dockSolidColor,
+        dockBg,
+        accent: accentColor,
+        themeName
+      };
+    }
+    const hsv = hexToHsv(initialColor);
     popH = hsv.h;
     popS = hsv.s;
     popV = hsv.v;
-    popPrevColor = penColor;
+    popPrevColor = role === 'theme' ? initialColor : penColor;
     popPrevCustomBg = customBtn.style.background;
     popPrevActive = document.querySelector('.color-swatch.active');
     renderPop();
@@ -4297,27 +6650,74 @@
     if (!popOpen) return;
     popOpen = false;
     cpHex.blur();
+    const wasTheme = cpRole === 'theme';
 
-    if (commit) {
+    if (wasTheme) {
+      if (commit) {
+        themeName = 'custom';
+        syncDrawerUI();
+      } else {
+        restoreThemeBackup();
+      }
+      applyTheme();
+      updateThemeTargetUI();
+    } else if (commit) {
       customBtn.style.background = penColor;
       setActiveSwatch(customBtn);
+      syncDrawerUI();
+      if (settingsOpen) showPreview();
     } else {
       penColor = popPrevColor;
       customBtn.style.background = popPrevCustomBg;
       if (popPrevActive) setActiveSwatch(popPrevActive);
       cpPreview.style.background = popPrevColor;
       cpHex.value = popPrevColor.toUpperCase();
+      syncDrawerUI();
+      if (settingsOpen) showPreview();
     }
-    syncDrawerUI();
-    if (settingsOpen) showPreview();
+
+    cpRole = 'pen';
+    cpThemeKey = null;
+    themePickBackup = null;
 
     colorModal.classList.remove('open');
     popCloseTimer = setTimeout(() => {
       if (!popOpen) colorModal.hidden = true;
     }, 360);
+
+    if (wasTheme && reopenThemePicker) {
+      reopenThemePicker = false;
+      setTimeout(() => {
+        if (!popOpen) openThemePicker();
+      }, 420);
+    }
   }
 
   customBtn.addEventListener('click', () => selectSwatch(customBtn));
+  themePickerOpenBtn.addEventListener('click', openThemePicker);
+  themePickerClose.addEventListener('click', () => {
+    reopenThemePicker = false;
+    closeThemePicker();
+  });
+  themePickerBackdrop.addEventListener('pointerdown', () => {
+    reopenThemePicker = false;
+    closeThemePicker();
+  });
+  themeTargetList.addEventListener('click', (e) => {
+    const btn = e.target.closest('.theme-target');
+    if (!btn) return;
+    beginThemePick(btn.dataset.target);
+  });
+  cpExamples.addEventListener('click', (e) => {
+    const btn = e.target.closest('.cp-example');
+    if (!btn) return;
+    const hsv = hexToHsv(btn.dataset.color);
+    popH = hsv.h;
+    popS = hsv.s;
+    popV = hsv.v;
+    renderPop();
+    applyPop();
+  });
   cpSave.addEventListener('click', () => dismissPop(true));
   cpCancel.addEventListener('click', () => dismissPop(false));
   cmBackdrop.addEventListener('pointerdown', () => dismissPop(false));
@@ -4368,10 +6768,7 @@
     popV = hsv.v;
     renderPop();
     cpPreview.style.background = hex;
-    customBtn.style.background = hex;
-    penColor = hex;
-    syncDrawerUI();
-    if (settingsOpen) showPreview();
+    applyPickedColor(hex);
   }
 
   cpHex.addEventListener('input', () => {
@@ -4414,6 +6811,10 @@
       confirmTitle.textContent = 'Забыть всё?';
       confirmSub.textContent = 'Все штрихи и история правок будут удалены. Отменить это действие нельзя.';
       confirmOk.textContent = 'Забыть';
+    } else if (action === 'data') {
+      confirmTitle.textContent = 'Очистить данные?';
+      confirmSub.textContent = 'Все рисунки и настройки будут сброшены, страница перезагрузится. Продолжить?';
+      confirmOk.textContent = 'Очистить';
     } else {
       confirmTitle.textContent = 'Очистить доску?';
       confirmSub.textContent = 'Все штрихи будут удалены. Отменить это действие нельзя.';
@@ -4438,13 +6839,48 @@
 
   forgetBtn.addEventListener('click', () => openConfirm('forget'));
   clearBtn.addEventListener('click', () => openConfirm('clear'));
+  drawerClearDataBtn.addEventListener('click', () => openConfirm('data'));
   confirmCancel.addEventListener('click', closeConfirm);
   confirmBackdrop.addEventListener('pointerdown', closeConfirm);
   confirmOk.addEventListener('click', () => {
     const action = confirmAction;
     closeConfirm();
-    if (action === 'forget') forgetAll();
-    else if (action === 'clear') clearBoard();
+    if (action === 'forget') {
+      forgetAll();
+    } else if (action === 'clear') {
+      clearBoard();
+    } else if (action === 'data') {
+      try { localStorage.clear(); } catch (err) {}
+      try { sessionStorage.clear(); } catch (err) {}
+      forgetAll();
+      setTimeout(() => location.reload(), 60);
+    }
+  });
+
+  /* ---------- Модальное окно для Android ---------- */
+  function openAndroidWarning() {
+    androidModal.hidden = false;
+    void androidModal.offsetWidth;
+    androidModal.classList.add('open');
+  }
+
+  function closeAndroidWarning() {
+    androidModal.classList.remove('open');
+    setTimeout(() => { androidModal.hidden = true; }, 360);
+  }
+
+  if (/Android/i.test(navigator.userAgent)) {
+    setTimeout(openAndroidWarning, 420);
+  }
+
+  androidBackdrop.addEventListener('pointerdown', closeAndroidWarning);
+  androidContinueBtn.addEventListener('click', closeAndroidWarning);
+  androidExitBtn.addEventListener('click', () => {
+    closeAndroidWarning();
+    try { window.close(); } catch (err) {}
+    setTimeout(() => {
+      try { location.replace('about:blank'); } catch (err) {}
+    }, 120);
   });
 
   const FS_ENTER_SVG =
@@ -4470,6 +6906,7 @@
   function updateFsIcon() {
     const isFs = !!document.fullscreenElement;
     fsBtn.innerHTML = isFs ? FS_EXIT_SVG : FS_ENTER_SVG;
+    dockFsBtn.innerHTML = isFs ? FS_EXIT_SVG : FS_ENTER_SVG;
     const label = isFs ? 'Выйти из полного экрана' : 'Полный экран';
     fsBtn.title = label;
     fsBtn.setAttribute('aria-label', label);
@@ -4511,8 +6948,10 @@
     drawing = false;
     activePointerId = null;
     current = null;
+    wandDrag = null;
     selectedStrokes.clear();
     selDrag = null;
+    eraserUndoPushed = false;
     setShapePlacing(false);
     syncSelectionBar();
     clearRing();
@@ -4660,9 +7099,7 @@
 
     const c = canvasEl.getContext('2d');
     c.setTransform(targetW / vw, 0, 0, targetH / vh, 0, 0);
-    for (const s of slide.strokes) {
-      renderStroke(s, c);
-    }
+    renderStrokeList(slide.strokes, c);
   }
 
   let carouselCards = [];
@@ -5272,17 +7709,20 @@
       lastClickedTool = t;
     }
     tool = t;
-    document.body.classList.toggle('cursor-tool-active', t === 'cursor');
+    if (t !== 'wand' && wandDrag) {
+      wandDrag = null;
+      clearRing();
+    }
     cursorBtn.classList.toggle('active', t === 'cursor');
     penBtn.classList.toggle('active', t === 'pen');
     eraserBtn.classList.toggle('active', t === 'eraser');
     shapesBtn.classList.toggle('active', t === 'shapes');
+    wandBtn.classList.toggle('active', t === 'wand');
     canvas.style.cursor = t === 'eraser'
       ? 'none'
-      : (t === 'cursor' ? 'default' : (t === 'shapes' && shapePlacingActive ? 'crosshair' : (t === 'pen' ? 'crosshair' : 'default')));
+      : (t === 'cursor' ? 'default' : (t === 'wand' ? 'crosshair' : (t === 'shapes' && shapePlacingActive ? 'crosshair' : (t === 'pen' ? 'crosshair' : 'default'))));
     clearRing();
     syncSelectionBar();
-    updateCursorDebug();
     syncDrawerUI();
   }
 
@@ -5328,6 +7768,19 @@
     }
   });
 
+  wandBtn.addEventListener('click', () => {
+    if (settingsOpen && settingsTool === 'wand') {
+      closeSettings();
+      return;
+    }
+    if (lastClickedTool === 'wand' || tool === 'wand') {
+      openSettings('wand');
+    } else {
+      setTool('wand');
+      lastClickedTool = 'wand';
+    }
+  });
+
   undoBtn.addEventListener('click', undo);
   redoBtn.addEventListener('click', redo);
 
@@ -5337,7 +7790,9 @@
     if (!(t && t.closest)) return;
     if (t.closest('.dock') ||
         t.closest('#colorModal') ||
-        t.closest('#confirmModal')) return;
+        t.closest('#confirmModal') ||
+        t.closest('#themePickerModal') ||
+        t.closest('#androidModal')) return;
     closeSettings();
   }, true);
 
@@ -5397,7 +7852,26 @@
       return;
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const targetTag = e.target && e.target.tagName;
+    if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
     const k = e.key.toLowerCase();
+    if (tool === 'cursor' && !confirmOpen && !popOpen) {
+      if (k === 'c' && selectedStrokes.size) {
+        e.preventDefault();
+        copySelectedStrokes();
+        return;
+      }
+      if (k === 'v' && strokeClipboard.length) {
+        e.preventDefault();
+        pasteStrokes();
+        return;
+      }
+      if (k === 'd' && selectedStrokes.size) {
+        e.preventDefault();
+        duplicateSelectedStrokes();
+        return;
+      }
+    }
     if (k === 'z' && !e.shiftKey) {
       e.preventDefault();
       undo();
@@ -5421,7 +7895,7 @@
     }
   });
   canvas.addEventListener('pointerleave', () => {
-    if (!drawing && !selDrag) clearRing();
+    if (!drawing && !selDrag && !wandDrag) clearRing();
   });
 
   canvas.addEventListener('selectstart', e => e.preventDefault());
@@ -5437,13 +7911,16 @@
   function handleViewportResize() {
     finalizeIfDrawing();
     dockFinalTop = null;
+    dockFinalBottom = null;
     if (settingsOpen && settingsTool) {
       const rect = dock.getBoundingClientRect();
       const nextLeft = computeSettingsLeft(settingsTool, rect.width);
       dock.style.left = Math.round(nextLeft) + 'px';
       dock.style.setProperty('--dock-x', '0px');
-      dockFinalTop = dock.getBoundingClientRect().top;
-      positionPreview(dockFinalTop);
+      const r2 = dock.getBoundingClientRect();
+      dockFinalTop = r2.top;
+      dockFinalBottom = r2.bottom;
+      positionPreview(dockPos === 'top' ? dockFinalBottom : dockFinalTop);
       syncPreviewHorizontal();
     } else {
       dock.style.left = '50%';
@@ -5462,7 +7939,6 @@
   window.addEventListener('resize', handleViewportResize);
   window.addEventListener('orientationchange', handleViewportResize);
 
-  buildDrawerBgSwatches();
   syncDrawerUI();
   initSlides();
   resizeCanvas();
