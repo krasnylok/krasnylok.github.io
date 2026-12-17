@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Тест стилуса</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      font: 28px sans-serif;
+      touch-action: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="out">Коснитесь экрана</div>
+
+  <script>
+    const out = document.getElementById('out');
+
+    function update(e) {
+      let side = 'неизвестно';
+
+      if (e.pointerType === 'pen') {
+        side = (e.button === 5 || e.buttons === 32) ? 'обратная (ластик)' : 'основная (перо)';
+      } else if (e.pointerType === 'touch') {
+        side = `касание (${Math.round(e.width)}×${Math.round(e.height)} px)`;
+      } else if (e.pointerType === 'mouse') {
+        side = 'мышь';
+      }
+
+      out.textContent = `Тип: ${e.pointerType} | Сторона: ${side}`;
+    }
+
+    window.addEventListener('pointerdown', update);
+    window.addEventListener('pointermove', update);
+  </script>
+</body>
+</
+html>
