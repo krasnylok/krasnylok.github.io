@@ -6,16 +6,16 @@
   <title>redaktor tegov</title>
   <style>
     :root {
-      --bg: #0b0b0c;
-      --card: #121214;
-      --field: #19191c;
-      --field-hover: #202024;
-      --border: #26262b;
-      --border-strong: #3a3a42;
-      --text: #f2f2f5;
-      --muted: #7e7e8a;
-      --accent: #f2f2f5;
-      --accent-text: #0b0b0c;
+      --bg: #000000;
+      --card: #060607;
+      --field: #0c0c0e;
+      --field-hover: #141417;
+      --border: #1d1d21;
+      --border-strong: #2e2e35;
+      --text: #f5f5f7;
+      --muted: #787882;
+      --accent: #ffffff;
+      --accent-text: #000000;
     }
     body.light {
       --bg: #ededf0;
@@ -34,17 +34,222 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      max-width: 560px;
+      max-width: 820px;
       margin: 24px auto;
       padding: 0 14px;
       font-size: 13px;
       line-height: 1.4;
     }
-    .app {
+    .layout {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    /* === ЛЕВЫЙ КОНТЕЙНЕР СПИСКА ТРЕКОВ / АЛЬБОМА === */
+    .sidebar {
+      width: 236px;
+      flex-shrink: 0;
+      background: var(--field);
+      border: 1px solid var(--border);
+      padding: 10px;
+      position: sticky;
+      top: 16px;
+    }
+    .side-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .side-count {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 11px;
+    }
+    .side-add-btn {
+      width: 100%;
+      padding: 10px 8px;
+      font-size: 12px;
+      line-height: 1.35;
+      font-weight: 400;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px dashed var(--border-strong);
+      cursor: pointer;
+      margin-bottom: 8px;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .side-add-btn strong {
+      display: block;
+      color: var(--text);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .side-add-btn:hover,
+    .sidebar.over .side-add-btn {
+      border-color: var(--text);
+      background: var(--field-hover);
+      color: var(--text);
+    }
+
+    /* Панель альбома в левой колонке (появляется при >= 2 треках) */
+    .album-panel {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .album-panel.show {
+      display: flex;
+    }
+    .album-panel input {
+      padding: 6px 8px;
+      font-size: 12px;
+      background: var(--card);
+    }
+    .album-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .side-mini-btn {
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .side-mini-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--field-hover);
+    }
+    .side-zip-btn {
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      cursor: pointer;
+      text-align: center;
+    }
+    .side-zip-btn:hover { opacity: 0.9; }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: calc(100vh - 280px);
+      overflow-y: auto;
+    }
+    .track-empty {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      padding: 18px 6px;
+    }
+    .track-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 22px 7px 6px;
       background: var(--card);
       border: 1px solid var(--border);
-      padding: 18px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, opacity 0.15s;
     }
+    .track-item:hover {
+      border-color: var(--border-strong);
+      background: var(--field-hover);
+    }
+    .track-item.active {
+      border-color: var(--accent);
+      background: var(--field-hover);
+    }
+    .track-item.dragging {
+      opacity: 0.4;
+    }
+    .track-item.drag-over-top {
+      border-top: 2px solid var(--accent);
+    }
+    .track-item.drag-over-bottom {
+      border-bottom: 2px solid var(--accent);
+    }
+    .drag-handle {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1;
+      cursor: grab;
+      padding: 2px 1px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .track-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .track-item-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-item-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+    }
+    .track-del:hover {
+      color: var(--text);
+      background: var(--border);
+    }
+
+    /* === ПРАВАЯ ОСНОВНАЯ ЧАСТЬ === */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      max-width: 560px;
+    }
+
     .bar {
       display: flex;
       justify-content: space-between;
@@ -81,31 +286,23 @@
       background: var(--field);
       color: var(--text);
       border: 1px solid var(--border);
+      cursor: pointer;
     }
     .theme-btn:hover { background: var(--field-hover); border-color: var(--border-strong); }
 
-    #drop {
-      border: 1px dashed var(--border-strong);
-      background: var(--field);
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
-      color: var(--muted);
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    #editor {
+      transition: opacity 0.15s;
     }
-    #drop:hover, #drop.over {
-      border-color: var(--text);
-      color: var(--text);
-      background: var(--field-hover);
+    #editor.disabled {
+      opacity: 0.48;
+      pointer-events: none;
+      user-select: none;
     }
-    #drop strong { color: var(--text); font-weight: 600; }
-
-    #editor { display: none; margin-top: 16px; }
 
     .hero {
       display: flex;
       gap: 14px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .cover-col { width: 132px; flex-shrink: 0; }
     #coverBox {
@@ -144,6 +341,7 @@
       color: var(--muted);
       border: 1px solid var(--border);
       margin: 0;
+      cursor: pointer;
     }
     .cover-btns button:hover { color: var(--text); border-color: var(--border-strong); background: var(--field-hover); }
 
@@ -154,12 +352,254 @@
       gap: 8px;
     }
 
+    /* Поля альбома в редакторе (скрыты при 1 треке) */
+    .album-only {
+      display: none;
+    }
+    body.is-album .album-only {
+      display: block;
+    }
+    body.is-album .album-only-grid {
+      display: grid;
+    }
+    .album-only-grid {
+      display: none;
+    }
+
+    /* === КОМПАКТНЫЙ ПЛЕЕР С ОСЦИЛЛОГРАФОМ СПРАВА === */
+    .player {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--field);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      margin-bottom: 14px;
+      user-select: none;
+    }
+    .play-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .play-btn:hover { opacity: 0.9; }
+    .play-btn svg { width: 13px; height: 13px; fill: currentColor; }
+
+    .time-text {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seek-bar {
+      flex: 1;
+      min-width: 50px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .seek-track {
+      position: relative;
+      width: 100%;
+      height: 6px;
+      background: var(--border-strong);
+      border-radius: 3px;
+    }
+    .seek-fill {
+      position: relative;
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+    }
+    .seek-fill::after {
+      content: '';
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      transform: translateY(-50%) scale(0.85);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--card);
+      transition: transform 0.12s;
+    }
+    .seek-bar:hover .seek-fill::after,
+    .seek-bar:active .seek-fill::after {
+      transform: translateY(-50%) scale(1.1);
+    }
+
+    .vol-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .vol-btn {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .vol-btn:hover { color: var(--text); background: var(--field-hover); border-color: var(--border); }
+    .vol-btn svg { width: 14px; height: 14px; fill: currentColor; }
+    .vol-bar {
+      width: 46px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .vol-track {
+      position: relative;
+      width: 100%;
+      height: 6px;
+      background: var(--border-strong);
+      border-radius: 3px;
+    }
+    .vol-fill {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--muted);
+      border-radius: 3px;
+      transition: background 0.15s;
+    }
+    .vol-fill::after {
+      content: '';
+      position: absolute;
+      right: -5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid var(--card);
+    }
+    .vol-bar:hover .vol-fill,
+    .vol-bar:active .vol-fill { background: var(--accent); }
+
+    .mini-ctrl {
+      width: auto;
+      height: 24px;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 500;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mini-ctrl:hover { color: var(--text); border-color: var(--border-strong); }
+    .mini-ctrl.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    .mini-ctrl svg { width: 12px; height: 12px; fill: currentColor; }
+
+    /* Осциллограф справа */
+    .viz-box {
+      width: 72px;
+      height: 28px;
+      flex-shrink: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #vizCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 0 6px;
+      gap: 8px;
+    }
     .section-label {
       font-size: 11px;
       font-weight: 600;
       color: var(--muted);
-      margin: 12px 0 6px;
       letter-spacing: 0.02em;
+    }
+    .section-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      padding: 4px 0;
+      margin: 10px 0 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      text-align: left;
+    }
+    .section-toggle:hover {
+      color: var(--text);
+    }
+    .collapsible-body.collapsed {
+      display: none;
+    }
+
+    /* Макросы нумерации */
+    .macro-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .macro-btn {
+      width: auto;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 500;
+      background: var(--field);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .macro-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--field-hover);
     }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
@@ -189,6 +629,9 @@
       border-color: var(--text);
       background: var(--card);
     }
+    input:disabled, textarea:disabled, button:disabled {
+      cursor: not-allowed;
+    }
     textarea {
       resize: vertical;
       min-height: 64px;
@@ -196,14 +639,35 @@
       display: block;
     }
 
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .act-sec-btn {
+      width: auto;
+      padding: 10px 12px;
+      background: var(--field);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+    .act-sec-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--field-hover);
+    }
     #saveBtn {
+      flex: 1;
       background: var(--accent);
       color: var(--accent-text);
       font-weight: 600;
       cursor: pointer;
       border: none;
       padding: 10px 14px;
-      margin-top: 6px;
     }
     #saveBtn:hover { opacity: 0.9; }
 
@@ -218,85 +682,170 @@
       text-overflow: ellipsis;
     }
 
+    @media (max-width: 740px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; position: static; }
+      .track-list { max-height: 180px; }
+      .main-area { width: 100%; max-width: none; }
+    }
+
     @media (max-width: 480px) {
       .hero { flex-direction: column; }
       .cover-col { width: 100%; display: flex; gap: 10px; align-items: flex-end; }
       #coverBox { width: 96px; height: 96px; }
       .cover-btns { flex: 1; margin-top: 0; }
       .grid-3 { grid-template-columns: 1fr 1fr; }
+      .player { flex-wrap: wrap; gap: 6px; }
+      .seek-bar { min-width: 100px; }
+      .vol-bar { width: 42px; }
+      .viz-box { width: 64px; }
     }
   </style>
 </head>
 <body>
 
-<div class="app">
-  <div class="bar">
-    <div class="brand">
-      <span>redaktor tegov</span>
-      <span class="badge" id="fmtBadge"></span>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <span id="sideTitle">треки</span>
+      <span class="side-count" id="trackCount">0</span>
     </div>
-    <button class="theme-btn" id="themeBtn">тема: тёмная</button>
-  </div>
+    <button class="side-add-btn" id="sideAddBtn" type="button">
+      <strong>+ выбрать файлы</strong>
+      или перетащить .mp3, .ogg, .flac
+    </button>
+    <input type="file" id="fileInput" accept=".mp3,.ogg,.opus,.flac" multiple hidden>
 
-  <div id="drop"><strong>выбрать файл</strong> или перетащить .mp3, .ogg, .flac</div>
-  <input type="file" id="fileInput" accept=".mp3,.ogg,.opus,.flac" hidden>
+    <div class="album-panel" id="albumPanel">
+      <input id="sideAlbumInput" placeholder="название альбома">
+      <div class="album-tools">
+        <button class="side-mini-btn" id="sideNumBtn" type="button" title="пронумеровать все треки 1..N">1..N нумерация</button>
+        <button class="side-mini-btn" id="sideApplyBtn" type="button" title="применить общие теги и обложку ко всем">ко всем трекам</button>
+      </div>
+      <button class="side-zip-btn" id="downloadZipBtn" type="button">скачать альбом (.zip)</button>
+    </div>
 
-  <div id="editor">
-    <div class="hero">
-      <div class="cover-col">
-        <div id="coverBox" title="нажми или перетащи картинку для сдвига">обложка</div>
-        <div class="cover-btns">
-          <button id="pickCoverBtn" type="button">выбрать</button>
-          <button id="clearCoverBtn" type="button">убрать</button>
+    <div class="track-list" id="trackList">
+      <div class="track-empty">список пуст</div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <div class="bar">
+      <div class="brand">
+        <span>redaktor tegov</span>
+        <span class="badge" id="fmtBadge"></span>
+      </div>
+      <button class="theme-btn" id="themeBtn">тема: тёмная</button>
+    </div>
+
+    <div id="editor" class="disabled">
+      <div class="hero">
+        <div class="cover-col">
+          <div id="coverBox" title="нажми или перетащи картинку для сдвига">обложка</div>
+          <div class="cover-btns">
+            <button id="pickCoverBtn" type="button">выбрать</button>
+            <button id="clearCoverBtn" type="button">убрать</button>
+          </div>
+        </div>
+        <input type="file" id="coverInput" accept="image/jpeg,image/png,image/webp" hidden>
+        <div class="main-fields">
+          <input id="title" placeholder="название">
+          <input id="artist" placeholder="исполнитель">
+          <input id="albumArtist" class="album-only" placeholder="исполнитель альбома">
+          <input id="album" class="album-only" placeholder="альбом">
         </div>
       </div>
-      <input type="file" id="coverInput" accept="image/jpeg,image/png,image/webp" hidden>
-      <div class="main-fields">
-        <input id="title" placeholder="название">
-        <input id="artist" placeholder="исполнитель">
-        <input id="albumArtist" placeholder="исполнитель альбома">
-        <input id="album" placeholder="альбом">
+
+      <div class="player" title="пробел: пауза | ←/→: перемотка 5 сек | Alt+↑/↓: переключение треков">
+        <button class="play-btn" id="playBtn" type="button" title="воспроизвести / пауза (пробел)">
+          <svg id="playIcon" viewBox="0 0 16 16"><polygon points="4,2 14,8 4,14"/></svg>
+        </button>
+        <span class="time-text" id="curTime">0:00</span>
+        <div class="seek-bar" id="seekBar">
+          <div class="seek-track"><div class="seek-fill" id="seekFill"></div></div>
+        </div>
+        <span class="time-text" id="durTime">0:00</span>
+
+        <div class="vol-wrap">
+          <button class="vol-btn" id="muteBtn" type="button" title="звук">
+            <svg id="volIcon" viewBox="0 0 16 16"><path d="M2 5h3l4-3v12l-4-3H2V5zm9.5 3a3.5 3.5 0 0 0-1.5-2.9v5.8A3.5 3.5 0 0 0 11.5 8z"/></svg>
+          </button>
+          <div class="vol-bar" id="volBar">
+            <div class="vol-track"><div class="vol-fill" id="volFill"></div></div>
+          </div>
+        </div>
+
+        <button class="mini-ctrl" id="speedBtn" type="button" title="скорость воспроизведения">1x</button>
+        <button class="mini-ctrl" id="loopBtn" type="button" title="повтор текущего трека">
+          <svg viewBox="0 0 16 16"><path d="M11 2l3 3-3 3V6H4v3H2V4h9V2zm-6 12l-3-3 3-3v2h7V7h2v5H5v2z"/></svg>
+        </button>
+        <button class="mini-ctrl" id="autoNextBtn" type="button" title="автовключение следующего трека">
+          <svg viewBox="0 0 16 16"><polygon points="2,3 10,8 2,13"/><rect x="11" y="3" width="2.5" height="10"/></svg>
+        </button>
+
+        <div class="viz-box" title="осциллограф">
+          <canvas id="vizCanvas"></canvas>
+        </div>
+      </div>
+      <audio id="audioEl" preload="metadata"></audio>
+
+      <div class="section-head">
+        <div class="section-label">основное</div>
+        <div class="macro-bar album-only-grid" style="grid-auto-flow: column;">
+          <button class="macro-btn" type="button" data-macro="num" title="текущий номер по списку">№</button>
+          <button class="macro-btn" type="button" data-macro="pad2" title="номер с нулём: 01, 02...">01</button>
+          <button class="macro-btn" type="button" data-macro="num_tot" title="номер и всего треков: 1 / N">№/N</button>
+          <button class="macro-btn" type="button" data-macro="all_num" title="пронумеровать все треки (1..N / N)">все 1..N</button>
+        </div>
+      </div>
+      <div class="grid-3">
+        <input id="year" placeholder="дата или год">
+        <div class="track-split album-only-grid">
+          <input id="track" placeholder="№">
+          <span class="sep">/</span>
+          <input id="trackTotal" placeholder="всего">
+        </div>
+        <input id="disc" class="album-only" placeholder="диск">
+        <input id="genre" placeholder="жанр">
+        <input id="language" placeholder="язык">
+        <input id="bpm" placeholder="bpm">
+      </div>
+
+      <button class="section-toggle" id="rightsToggle" type="button">
+        <span>релиз и права</span>
+        <span id="rightsArrow">▾</span>
+      </button>
+      <div class="collapsible-body" id="rightsBody">
+        <div class="grid-2">
+          <input id="publisher" placeholder="издатель или лейбл">
+          <input id="encodedBy" placeholder="кем закодировано">
+        </div>
+        <div class="grid-2">
+          <input id="composer" placeholder="композитор">
+          <input id="copyright" placeholder="авторские права">
+        </div>
+        <div class="grid-2">
+          <input id="isrc" placeholder="isrc">
+          <input id="url" placeholder="ссылка или сайт">
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div class="section-label">дополнительно</div>
+      </div>
+      <textarea id="comment" placeholder="комментарий"></textarea>
+      <textarea id="lyrics" placeholder="текст"></textarea>
+
+      <div class="actions">
+        <button class="act-sec-btn" id="clearAllBtn" type="button" title="очистить поля текущего трека">очистить</button>
+        <button class="act-sec-btn album-only" id="applyAllBtn" type="button" title="применить обложку и общие теги (альбом, год, жанр и др.) ко всем трекам">ко всем трекам</button>
+        <button id="saveBtn" type="button">скачать файл</button>
       </div>
     </div>
 
-    <div class="section-label">основное</div>
-    <div class="grid-3">
-      <input id="year" placeholder="дата или год">
-      <div class="track-split">
-        <input id="track" placeholder="№">
-        <span class="sep">/</span>
-        <input id="trackTotal" placeholder="всего">
-      </div>
-      <input id="disc" placeholder="диск">
-    </div>
-    <div class="grid-3">
-      <input id="genre" placeholder="жанр">
-      <input id="language" placeholder="язык">
-      <input id="bpm" placeholder="bpm">
-    </div>
-
-    <div class="section-label">релиз и права</div>
-    <div class="grid-2">
-      <input id="publisher" placeholder="издатель или лейбл">
-      <input id="encodedBy" placeholder="кем закодировано">
-    </div>
-    <div class="grid-2">
-      <input id="composer" placeholder="композитор">
-      <input id="copyright" placeholder="авторские права">
-    </div>
-    <div class="grid-2">
-      <input id="isrc" placeholder="isrc">
-      <input id="url" placeholder="ссылка или сайт">
-    </div>
-
-    <div class="section-label">дополнительно</div>
-    <textarea id="comment" placeholder="комментарий"></textarea>
-    <textarea id="lyrics" placeholder="текст"></textarea>
-
-    <button id="saveBtn">скачать файл</button>
-  </div>
-
-  <div class="footer" id="footerInfo">ожидание файла | без названия | by krasnylok</div>
+    <div class="footer" id="footerInfo">ожидание файла | без названия | by krasnylok</div>
+  </main>
 </div>
 
 <script>
@@ -306,10 +855,41 @@ const FIELDS = [
   'genre', 'language', 'bpm', 'publisher', 'encodedBy', 'composer',
   'copyright', 'isrc', 'url', 'comment', 'lyrics'
 ];
+const SHARED_ALBUM_FIELDS = [
+  'albumArtist', 'album', 'year', 'trackTotal', 'disc',
+  'genre', 'language', 'publisher', 'encodedBy', 'composer', 'copyright', 'url'
+];
+
+let tracks = [];
+let activeIdx = -1;
 let rawBuffer = null, fileFormat = '', fileName = '', currentStatus = 'ожидание файла';
 let coverData = null;
 let coverPos = { x: 50, y: 50 };
 let coverMoved = false;
+let audioUrl = null;
+let autoNext = false;
+
+function setEditorEnabled(enabled) {
+  const ed = $('editor');
+  ed.classList.toggle('disabled', !enabled);
+  ed.querySelectorAll('input, textarea, button').forEach(el => {
+    el.disabled = !enabled;
+  });
+}
+setEditorEnabled(false);
+
+function updateAlbumMode() {
+  const isAlbum = tracks.length >= 2;
+  document.body.classList.toggle('is-album', isAlbum);
+  $('albumPanel').classList.toggle('show', isAlbum);
+  $('sideTitle').textContent = isAlbum ? 'альбом' : 'треки';
+  if (isAlbum) {
+    const curAlb = $('album').value.trim() || (tracks.find(t => (t.fields.album || '').trim())?.fields.album || '');
+    if ($('sideAlbumInput').value !== curAlb) {
+      $('sideAlbumInput').value = curAlb;
+    }
+  }
+}
 
 function applyTheme(isLight) {
   document.body.classList.toggle('light', isLight);
@@ -323,27 +903,665 @@ $('themeBtn').onclick = () => {
   localStorage.setItem('redaktor_theme', isLight ? 'light' : 'dark');
 };
 
+// Сворачивание блока «релиз и права»
+function applyRightsCollapsed(collapsed) {
+  $('rightsBody').classList.toggle('collapsed', collapsed);
+  $('rightsArrow').textContent = collapsed ? '▸' : '▾';
+}
+applyRightsCollapsed(localStorage.getItem('redaktor_rights_collapsed') === '1');
+
+$('rightsToggle').onclick = () => {
+  const collapsed = !$('rightsBody').classList.contains('collapsed');
+  applyRightsCollapsed(collapsed);
+  localStorage.setItem('redaktor_rights_collapsed', collapsed ? '1' : '0');
+};
+
 function updateFooter(statusText) {
   if (statusText !== undefined) currentStatus = statusText;
   const trackName = $('title').value.trim() || fileName || 'без названия';
   $('footerInfo').textContent = `${currentStatus} | ${trackName} | by krasnylok`;
 }
 
-$('title').addEventListener('input', () => updateFooter());
+$('title').addEventListener('input', () => {
+  updateFooter();
+  if (activeIdx >= 0 && tracks[activeIdx]) {
+    tracks[activeIdx].fields.title = $('title').value;
+    renderTrackList();
+  }
+});
 
-const drop = $('drop');
-drop.onclick = () => $('fileInput').click();
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => {
-  e.preventDefault();
-  drop.classList.remove('over');
-  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+$('artist').addEventListener('input', () => {
+  if (activeIdx >= 0 && tracks[activeIdx]) {
+    tracks[activeIdx].fields.artist = $('artist').value;
+    renderTrackList();
+  }
+});
+
+$('album').addEventListener('input', () => {
+  $('sideAlbumInput').value = $('album').value;
+  if (activeIdx >= 0 && tracks[activeIdx]) {
+    tracks[activeIdx].fields.album = $('album').value;
+  }
+});
+
+$('sideAlbumInput').addEventListener('input', () => {
+  const val = $('sideAlbumInput').value;
+  $('album').value = val;
+  tracks.forEach(t => { t.fields.album = val; });
+});
+
+// === МАКРОСЫ ДЛЯ НУМЕРАЦИИ ===
+function applyAllNumbering(padded = false) {
+  if (!tracks.length) return;
+  saveCurrentTrackState();
+  const total = String(tracks.length);
+  tracks.forEach((t, i) => {
+    const numStr = padded ? String(i + 1).padStart(2, '0') : String(i + 1);
+    t.fields.track = numStr;
+    t.fields.trackTotal = total;
+  });
+  if (activeIdx >= 0 && tracks[activeIdx]) {
+    $('track').value = tracks[activeIdx].fields.track;
+    $('trackTotal').value = tracks[activeIdx].fields.trackTotal;
+  }
+  renderTrackList();
+  updateFooter(`пронумеровано: 1..${total}`);
+}
+
+document.querySelectorAll('[data-macro]').forEach(btn => {
+  btn.onclick = () => {
+    if (activeIdx < 0) return;
+    const type = btn.dataset.macro;
+    const num = activeIdx + 1;
+    const total = tracks.length;
+    if (type === 'num') {
+      $('track').value = String(num);
+    } else if (type === 'pad2') {
+      $('track').value = String(num).padStart(2, '0');
+    } else if (type === 'num_tot') {
+      $('track').value = String(num);
+      $('trackTotal').value = String(total);
+    } else if (type === 'all_num') {
+      applyAllNumbering(false);
+      return;
+    }
+    saveCurrentTrackState();
+    renderTrackList();
+  };
+});
+
+$('sideNumBtn').onclick = () => applyAllNumbering(false);
+
+// === ПРИМЕНИТЬ КО ВСЕМ ТРЕКАМ ===
+function applyToAllTracks() {
+  if (activeIdx < 0 || tracks.length < 2) return;
+  saveCurrentTrackState();
+  const src = tracks[activeIdx];
+  tracks.forEach((t, i) => {
+    if (i === activeIdx) return;
+    SHARED_ALBUM_FIELDS.forEach(k => {
+      if (src.fields[k]) t.fields[k] = src.fields[k];
+    });
+    if (src.coverData) {
+      t.coverData = { bytes: new Uint8Array(src.coverData.bytes), mime: src.coverData.mime };
+      t.coverPos = { ...src.coverPos };
+      t.coverMoved = src.coverMoved;
+    }
+  });
+  if (src.fields.album) $('sideAlbumInput').value = src.fields.album;
+  renderTrackList();
+  updateFooter(`применено ко всем (${tracks.length})`);
+}
+
+$('applyAllBtn').onclick = applyToAllTracks;
+$('sideApplyBtn').onclick = applyToAllTracks;
+
+// === УПРАВЛЕНИЕ СПИСКОМ ТРЕКОВ И DRAG-AND-DROP СОРТИРОВКА ===
+let dragSrcIdx = -1;
+
+function saveCurrentTrackState() {
+  if (activeIdx < 0 || !tracks[activeIdx]) return;
+  const item = tracks[activeIdx];
+  FIELDS.forEach(k => item.fields[k] = $(k).value);
+  item.coverData = coverData;
+  item.coverPos = { ...coverPos };
+  item.coverMoved = coverMoved;
+}
+
+function renderTrackList() {
+  const listEl = $('trackList');
+  $('trackCount').textContent = tracks.length;
+  updateAlbumMode();
+  listEl.innerHTML = '';
+
+  if (!tracks.length) {
+    listEl.innerHTML = '<div class="track-empty">список пуст</div>';
+    return;
+  }
+
+  tracks.forEach((t, idx) => {
+    const row = document.createElement('div');
+    row.className = 'track-item' + (idx === activeIdx ? ' active' : '');
+    row.draggable = true;
+    row.onclick = () => selectTrack(idx);
+
+    row.ondragstart = e => {
+      dragSrcIdx = idx;
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(idx));
+    };
+    row.ondragend = () => {
+      dragSrcIdx = -1;
+      row.classList.remove('dragging');
+      listEl.querySelectorAll('.track-item').forEach(el => {
+        el.classList.remove('drag-over-top', 'drag-over-bottom');
+      });
+    };
+    row.ondragover = e => {
+      if (dragSrcIdx === -1 || dragSrcIdx === idx) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = row.getBoundingClientRect();
+      const isTop = (e.clientY - rect.top) < rect.height / 2;
+      row.classList.toggle('drag-over-top', isTop);
+      row.classList.toggle('drag-over-bottom', !isTop);
+    };
+    row.ondragleave = () => {
+      row.classList.remove('drag-over-top', 'drag-over-bottom');
+    };
+    row.ondrop = e => {
+      if (dragSrcIdx === -1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = row.getBoundingClientRect();
+      const isTop = (e.clientY - rect.top) < rect.height / 2;
+      let targetIdx = isTop ? idx : idx + 1;
+      if (dragSrcIdx < targetIdx) targetIdx--;
+      row.classList.remove('drag-over-top', 'drag-over-bottom');
+      if (dragSrcIdx !== targetIdx) {
+        moveTrack(dragSrcIdx, targetIdx);
+      }
+    };
+
+    const handle = document.createElement('span');
+    handle.className = 'drag-handle';
+    handle.textContent = '⋮⋮';
+    handle.title = 'перетащить для изменения порядка';
+
+    const info = document.createElement('div');
+    info.className = 'track-item-info';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'track-item-title';
+    const numPrefix = (t.fields.track || '').trim() ? `${t.fields.track.trim()}. ` : '';
+    titleEl.textContent = numPrefix + ((t.fields.title || '').trim() || t.fileName);
+
+    const subEl = document.createElement('div');
+    subEl.className = 'track-item-sub';
+    const artistTxt = (t.fields.artist || '').trim();
+    subEl.textContent = artistTxt ? `${artistTxt} · ${t.ext}` : t.ext;
+
+    info.appendChild(titleEl);
+    info.appendChild(subEl);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'track-del';
+    delBtn.type = 'button';
+    delBtn.title = 'убрать из списка';
+    delBtn.textContent = '×';
+    delBtn.onclick = e => {
+      e.stopPropagation();
+      removeTrack(idx);
+    };
+
+    row.appendChild(handle);
+    row.appendChild(info);
+    row.appendChild(delBtn);
+    listEl.appendChild(row);
+  });
+}
+
+function moveTrack(fromIdx, toIdx) {
+  saveCurrentTrackState();
+  const activeItem = tracks[activeIdx];
+  const [moved] = tracks.splice(fromIdx, 1);
+  tracks.splice(toIdx, 0, moved);
+  activeIdx = tracks.indexOf(activeItem);
+  renderTrackList();
+}
+
+function selectTrack(idx, autoPlay = false) {
+  if (idx < 0 || idx >= tracks.length) return;
+  if (activeIdx !== idx) saveCurrentTrackState();
+  activeIdx = idx;
+
+  const t = tracks[idx];
+  fileName = t.fileName;
+  fileFormat = t.fileFormat;
+  rawBuffer = t.rawBuffer;
+  coverData = t.coverData;
+  coverPos = { ...t.coverPos };
+  coverMoved = t.coverMoved;
+
+  $('fmtBadge').textContent = t.ext;
+  $('fmtBadge').classList.add('show');
+
+  FIELDS.forEach(k => $(k).value = t.fields[k] || '');
+
+  audio.pause();
+  setPlayState(false);
+  $('curTime').textContent = '0:00';
+  $('durTime').textContent = '0:00';
+  $('seekFill').style.width = '0%';
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(t.file);
+  audio.src = audioUrl;
+  audio.playbackRate = SPEEDS[speedIdx];
+
+  renderCover();
+  setEditorEnabled(true);
+  updateFooter(fileName);
+  renderTrackList();
+
+  if (autoPlay) {
+    initOscilloscope();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    audio.play().catch(() => {});
+  }
+}
+
+function removeTrack(idx) {
+  tracks.splice(idx, 1);
+  if (!tracks.length) {
+    activeIdx = -1;
+    rawBuffer = null;
+    fileName = '';
+    fileFormat = '';
+    coverData = null;
+    coverPos = { x: 50, y: 50 };
+    coverMoved = false;
+    FIELDS.forEach(k => $(k).value = '');
+    renderCover();
+    audio.pause();
+    audio.removeAttribute('src');
+    setPlayState(false);
+    $('curTime').textContent = '0:00';
+    $('durTime').textContent = '0:00';
+    $('seekFill').style.width = '0%';
+    $('fmtBadge').classList.remove('show');
+    setEditorEnabled(false);
+    updateFooter('ожидание файла');
+    renderTrackList();
+    return;
+  }
+
+  if (idx === activeIdx) {
+    activeIdx = -1;
+    selectTrack(Math.min(idx, tracks.length - 1));
+  } else {
+    if (idx < activeIdx) activeIdx--;
+    renderTrackList();
+  }
+}
+
+async function addFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+
+  let firstAddedIdx = -1;
+  let skipped = 0;
+
+  for (const file of files) {
+    const fName = file.name;
+    const lastDot = fName.lastIndexOf('.');
+    const baseName = lastDot > 0 ? fName.slice(0, lastDot) : fName;
+    const ext = lastDot > 0 ? fName.slice(lastDot + 1).toLowerCase() : '';
+
+    if (!['mp3', 'ogg', 'opus', 'flac'].includes(ext)) {
+      skipped++;
+      continue;
+    }
+
+    const fmt = ext === 'mp3' ? 'mp3' : (ext === 'flac' ? 'flac' : 'ogg');
+    const buf = await file.arrayBuffer();
+    const fields = {};
+    FIELDS.forEach(k => fields[k] = '');
+    let cData = null;
+
+    try {
+      const tags = fmt === 'mp3'
+        ? parseID3(buf)
+        : (fmt === 'flac' ? parseFLAC(buf) : parseOGG(buf));
+      FIELDS.forEach(k => fields[k] = tags[k] || '');
+      if (tags.cover) cData = tags.cover;
+    } catch (e) { console.error(e); }
+
+    if (!fields.title.trim()) {
+      fields.title = baseName;
+    }
+
+    tracks.push({
+      file,
+      fileName: fName,
+      ext,
+      fileFormat: fmt,
+      rawBuffer: buf,
+      fields,
+      coverData: cData,
+      coverPos: { x: 50, y: 50 },
+      coverMoved: false
+    });
+
+    if (firstAddedIdx === -1) firstAddedIdx = tracks.length - 1;
+  }
+
+  renderTrackList();
+
+  if (firstAddedIdx !== -1) {
+    if (activeIdx === -1) selectTrack(firstAddedIdx);
+    else updateFooter(`добавлено треков: ${files.length - skipped}`);
+  } else if (skipped > 0) {
+    updateFooter('ошибка: только mp3 / ogg / flac');
+  }
+}
+
+// === ЛОГИКА ПЛЕЕРА, ЧУВСТВИТЕЛЬНОГО ПЛАВНОГО ОСЦИЛЛОГРАФА И ГОРЯЧИХ КЛАВИШ ===
+const audio = $('audioEl');
+const ICON_PLAY = '<polygon points="4,2 14,8 4,14"/>';
+const ICON_PAUSE = '<rect x="3" y="2" width="3.5" height="12"/><rect x="9.5" y="2" width="3.5" height="12"/>';
+const ICON_VOL = '<path d="M2 5h3l4-3v12l-4-3H2V5zm9.5 3a3.5 3.5 0 0 0-1.5-2.9v5.8A3.5 3.5 0 0 0 11.5 8z"/>';
+const ICON_MUTE = '<path d="M2 5h3l4-3v12l-4-3H2V5zm10.8 1.2L11.4 7.6 10 6.2l-.8.8 1.4 1.4-1.4 1.4.8.8 1.4-1.4 1.4 1.4.8-.8-1.4-1.4 1.4-1.4z"/>';
+
+let audioCtx = null, analyser = null, waveData = null;
+const VIZ_POINTS = 48;
+const smoothWave = new Float32Array(VIZ_POINTS);
+const vizCanvas = $('vizCanvas');
+const vizCtx = vizCanvas.getContext('2d');
+
+function initOscilloscope() {
+  if (audioCtx) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioCtx = new AudioContext();
+  const srcNode = audioCtx.createMediaElementSource(audio);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  srcNode.connect(analyser);
+  analyser.connect(audioCtx.destination);
+  waveData = new Uint8Array(analyser.fftSize);
+}
+
+function drawOscilloscope() {
+  requestAnimationFrame(drawOscilloscope);
+  const dpr = window.devicePixelRatio || 1;
+  const rect = vizCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  if (vizCanvas.width !== Math.round(rect.width * dpr) || vizCanvas.height !== Math.round(rect.height * dpr)) {
+    vizCanvas.width = Math.round(rect.width * dpr);
+    vizCanvas.height = Math.round(rect.height * dpr);
+  }
+
+  const w = vizCanvas.width;
+  const h = vizCanvas.height;
+  vizCtx.clearRect(0, 0, w, h);
+
+  const styles = getComputedStyle(document.body);
+  const activeColor = styles.getPropertyValue('--accent').trim() || '#ffffff';
+  const idleColor = styles.getPropertyValue('--border-strong').trim() || '#2e2e35';
+
+  const padX = 4 * dpr;
+  const drawW = w - padX * 2;
+  const midY = h / 2;
+
+  vizCtx.strokeStyle = idleColor;
+  vizCtx.lineWidth = 1 * dpr;
+  vizCtx.beginPath();
+  vizCtx.moveTo(padX, midY);
+  vizCtx.lineTo(w - padX, midY);
+  vizCtx.stroke();
+
+  const isPlaying = analyser && !audio.paused && waveData;
+  if (isPlaying) {
+    analyser.getByteTimeDomainData(waveData);
+  }
+
+  let energy = 0;
+  const step = waveData ? Math.max(1, Math.floor(waveData.length / VIZ_POINTS)) : 1;
+  const lerpFactor = isPlaying ? 0.52 : 0.18;
+
+  for (let i = 0; i < VIZ_POINTS; i++) {
+    let target = 0;
+    if (isPlaying) {
+      let sum = 0;
+      const start = Math.min(waveData.length - step, i * step);
+      for (let j = 0; j < step; j++) {
+        sum += (waveData[start + j] - 128) / 128;
+      }
+      const raw = sum / step;
+      // Нелинейное усиление тихих и средних сигналов для высокой чувствительности
+      const boosted = Math.sign(raw) * Math.pow(Math.abs(raw), 0.72) * 2.6;
+      const edgeFade = Math.pow(Math.sin((i / (VIZ_POINTS - 1)) * Math.PI), 0.65);
+      target = Math.max(-1, Math.min(1, boosted)) * edgeFade;
+    }
+    smoothWave[i] += (target - smoothWave[i]) * lerpFactor;
+    energy += Math.abs(smoothWave[i]);
+  }
+
+  if (energy > 0.003) {
+    vizCtx.strokeStyle = activeColor;
+    vizCtx.lineWidth = 1.6 * dpr;
+    vizCtx.lineJoin = 'round';
+    vizCtx.lineCap = 'round';
+    vizCtx.beginPath();
+
+    const sliceW = drawW / (VIZ_POINTS - 1);
+    const amp = h * 0.45;
+
+    let prevX = padX;
+    let prevY = midY + smoothWave[0] * amp;
+    vizCtx.moveTo(prevX, prevY);
+
+    for (let i = 1; i < VIZ_POINTS; i++) {
+      const x = padX + i * sliceW;
+      const y = midY + smoothWave[i] * amp;
+      const cx = (prevX + x) * 0.5;
+      const cy = (prevY + y) * 0.5;
+      vizCtx.quadraticCurveTo(prevX, prevY, cx, cy);
+      prevX = x;
+      prevY = y;
+    }
+    vizCtx.lineTo(prevX, prevY);
+    vizCtx.stroke();
+  }
+}
+drawOscilloscope();
+
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+function setPlayState(playing) {
+  $('playIcon').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+}
+
+function togglePlay() {
+  if (!audio.src || activeIdx < 0) return;
+  initOscilloscope();
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+}
+
+$('playBtn').onclick = togglePlay;
+
+const SPEEDS = [1, 1.25, 1.5, 0.75];
+let speedIdx = 0;
+$('speedBtn').onclick = () => {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  const rate = SPEEDS[speedIdx];
+  audio.playbackRate = rate;
+  $('speedBtn').textContent = `${rate}x`;
+  $('speedBtn').classList.toggle('active', rate !== 1);
 };
-$('fileInput').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); };
+
+$('loopBtn').onclick = () => {
+  audio.loop = !audio.loop;
+  $('loopBtn').classList.toggle('active', audio.loop);
+};
+
+$('autoNextBtn').onclick = () => {
+  autoNext = !autoNext;
+  $('autoNextBtn').classList.toggle('active', autoNext);
+};
+
+document.addEventListener('keydown', e => {
+  if (tracks.length > 0 && e.altKey && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+    e.preventDefault();
+    const wasPlaying = !audio.paused;
+    const dir = e.code === 'ArrowUp' ? -1 : 1;
+    const nextIdx = (activeIdx + dir + tracks.length) % tracks.length;
+    selectTrack(nextIdx, wasPlaying);
+    return;
+  }
+
+  if (!audio.src || activeIdx < 0) return;
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    togglePlay();
+  } else if (e.code === 'ArrowLeft') {
+    e.preventDefault();
+    if (isFinite(audio.duration)) {
+      audio.currentTime = Math.max(0, audio.currentTime - 5);
+    }
+  } else if (e.code === 'ArrowRight') {
+    e.preventDefault();
+    if (isFinite(audio.duration)) {
+      audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+    }
+  }
+});
+
+audio.onplay = () => setPlayState(true);
+audio.onpause = () => setPlayState(false);
+audio.onended = () => {
+  setPlayState(false);
+  $('seekFill').style.width = '0%';
+  if (autoNext && tracks.length > 1) {
+    const nextIdx = (activeIdx + 1) % tracks.length;
+    selectTrack(nextIdx, true);
+  }
+};
+audio.onloadedmetadata = () => { $('durTime').textContent = fmtTime(audio.duration); };
+audio.ontimeupdate = () => {
+  $('curTime').textContent = fmtTime(audio.currentTime);
+  if (audio.duration) {
+    $('seekFill').style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+  }
+};
+
+function bindSlider(barEl, onChange) {
+  let active = false;
+  const calc = e => {
+    const rect = barEl.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    onChange(ratio);
+  };
+  barEl.onpointerdown = e => {
+    if (activeIdx < 0) return;
+    active = true;
+    barEl.setPointerCapture(e.pointerId);
+    calc(e);
+  };
+  barEl.onpointermove = e => { if (active) calc(e); };
+  barEl.onpointerup = e => {
+    if (!active) return;
+    active = false;
+    barEl.releasePointerCapture(e.pointerId);
+  };
+}
+
+bindSlider($('seekBar'), ratio => {
+  if (isFinite(audio.duration) && audio.duration > 0) {
+    audio.currentTime = ratio * audio.duration;
+    $('seekFill').style.width = `${ratio * 100}%`;
+  }
+});
+
+let lastVol = 1;
+function updateVolUI() {
+  const v = audio.muted ? 0 : audio.volume;
+  $('volFill').style.width = `${v * 100}%`;
+  $('volIcon').innerHTML = v === 0 ? ICON_MUTE : ICON_VOL;
+}
+
+bindSlider($('volBar'), ratio => {
+  audio.muted = false;
+  audio.volume = ratio;
+  if (ratio > 0) lastVol = ratio;
+  updateVolUI();
+});
+
+$('muteBtn').onclick = () => {
+  if (audio.muted || audio.volume === 0) {
+    audio.muted = false;
+    audio.volume = lastVol || 1;
+  } else {
+    lastVol = audio.volume;
+    audio.muted = true;
+  }
+  updateVolUI();
+};
+
+const sidebar = $('sidebar');
+$('sideAddBtn').onclick = () => $('fileInput').click();
+
+sidebar.ondragover = e => {
+  if (dragSrcIdx !== -1) return;
+  e.preventDefault();
+  sidebar.classList.add('over');
+};
+sidebar.ondragleave = () => sidebar.classList.remove('over');
+sidebar.ondrop = e => {
+  if (dragSrcIdx !== -1) return;
+  e.preventDefault();
+  sidebar.classList.remove('over');
+  if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+};
+
+$('fileInput').onchange = e => {
+  if (e.target.files.length) addFiles(e.target.files);
+  e.target.value = '';
+};
 
 $('pickCoverBtn').onclick = () => $('coverInput').click();
-$('clearCoverBtn').onclick = () => { coverData = null; coverMoved = false; renderCover(); };
+$('clearCoverBtn').onclick = () => {
+  coverData = null;
+  coverMoved = false;
+  renderCover();
+  saveCurrentTrackState();
+};
+
+$('clearAllBtn').onclick = () => {
+  FIELDS.forEach(k => $(k).value = '');
+  coverData = null;
+  coverPos = { x: 50, y: 50 };
+  coverMoved = false;
+  renderCover();
+  saveCurrentTrackState();
+  renderTrackList();
+  updateFooter('поля очищены');
+};
+
 $('coverInput').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
@@ -351,12 +1569,14 @@ $('coverInput').onchange = async e => {
   coverPos = { x: 50, y: 50 };
   coverMoved = false;
   renderCover();
+  saveCurrentTrackState();
   e.target.value = '';
 };
 
 let dragging = false, movedDist = 0, startX = 0, startY = 0, startPos = { x: 50, y: 50 };
 
 $('coverBox').onpointerdown = e => {
+  if (activeIdx < 0) return;
   if (!coverData) {
     $('coverInput').click();
     return;
@@ -398,6 +1618,7 @@ $('coverBox').onpointerup = e => {
   if (!dragging) return;
   dragging = false;
   $('coverBox').releasePointerCapture(e.pointerId);
+  saveCurrentTrackState();
   if (movedDist < 4) $('coverInput').click();
 };
 
@@ -413,83 +1634,186 @@ function renderCover() {
   box.innerHTML = `<img src="${url}" style="object-position: ${coverPos.x}% ${coverPos.y}%">`;
 }
 
-async function getFinalCover() {
-  if (!coverData) return null;
-  if (!coverMoved) return coverData;
+async function renderCroppedCover(cData, cPos, cMoved) {
+  if (!cData) return null;
+  if (!cMoved) return cData;
 
   return new Promise(resolve => {
     const img = new Image();
-    const url = URL.createObjectURL(new Blob([coverData.bytes], { type: coverData.mime }));
+    const url = URL.createObjectURL(new Blob([cData.bytes], { type: cData.mime }));
     img.onload = () => {
       URL.revokeObjectURL(url);
       const w = img.naturalWidth, h = img.naturalHeight;
       const side = Math.min(w, h);
-      const sx = ((w - side) * coverPos.x) / 100;
-      const sy = ((h - side) * coverPos.y) / 100;
+      const sx = ((w - side) * cPos.x) / 100;
+      const sy = ((h - side) * cPos.y) / 100;
 
       const canvas = document.createElement('canvas');
       canvas.width = side;
       canvas.height = side;
       canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, side, side);
 
-      const outMime = coverData.mime === 'image/png' ? 'image/png' : 'image/jpeg';
+      const outMime = cData.mime === 'image/png' ? 'image/png' : 'image/jpeg';
       canvas.toBlob(async blob => {
         resolve({ bytes: new Uint8Array(await blob.arrayBuffer()), mime: outMime });
       }, outMime, 0.92);
     };
-    img.onerror = () => resolve(coverData);
+    img.onerror = () => resolve(cData);
     img.src = url;
   });
 }
 
-async function loadFile(file) {
-  fileName = file.name;
-  const ext = fileName.split('.').pop().toLowerCase();
-  if (!['mp3', 'ogg', 'opus', 'flac'].includes(ext)) {
-    updateFooter('ошибка: только mp3 / ogg / flac');
-    return;
-  }
+async function buildTrackOutput(t) {
+  const finalCover = await renderCroppedCover(t.coverData, t.coverPos, t.coverMoved);
+  const meta = { cover: finalCover };
+  FIELDS.forEach(k => meta[k] = (t.fields[k] || '').trim());
 
-  fileFormat = ext === 'mp3' ? 'mp3' : (ext === 'flac' ? 'flac' : 'ogg');
-  $('fmtBadge').textContent = ext;
-  $('fmtBadge').classList.add('show');
+  const blob = t.fileFormat === 'mp3'
+    ? buildMP3(t.rawBuffer, meta)
+    : (t.fileFormat === 'flac' ? buildFLAC(t.rawBuffer, meta) : buildOGG(t.rawBuffer, meta));
 
-  rawBuffer = await file.arrayBuffer();
-  coverData = null;
-  coverPos = { x: 50, y: 50 };
-  coverMoved = false;
-  FIELDS.forEach(k => $(k).value = '');
+  const safe = s => s.replace(/[\\/:*?"<>|]/g, '_');
+  const outName = meta.title
+    ? `${meta.artist ? safe(meta.artist) + ' - ' : ''}${safe(meta.title)}.${t.ext}`
+    : t.fileName;
 
-  try {
-    const tags = fileFormat === 'mp3'
-      ? parseID3(rawBuffer)
-      : (fileFormat === 'flac' ? parseFLAC(rawBuffer) : parseOGG(rawBuffer));
-    FIELDS.forEach(k => $(k).value = tags[k] || '');
-    if (tags.cover) coverData = tags.cover;
-  } catch (e) { console.error(e); }
-
-  renderCover();
-  $('editor').style.display = 'block';
-  updateFooter(fileName);
+  return { blob, outName };
 }
 
 $('saveBtn').onclick = async () => {
-  if (!rawBuffer) return;
-  const finalCover = await getFinalCover();
-  const meta = { cover: finalCover };
-  FIELDS.forEach(k => meta[k] = $(k).value.trim());
-
+  if (!rawBuffer || activeIdx < 0) return;
+  saveCurrentTrackState();
   try {
-    const blob = fileFormat === 'mp3'
-      ? buildMP3(rawBuffer, meta)
-      : (fileFormat === 'flac' ? buildFLAC(rawBuffer, meta) : buildOGG(rawBuffer, meta));
+    const { blob, outName } = await buildTrackOutput(tracks[activeIdx]);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = meta.title ? `${meta.artist ? meta.artist + ' - ' : ''}${meta.title}.${fileName.split('.').pop()}` : fileName;
+    a.download = outName;
     a.click();
     updateFooter('готово');
   } catch (e) {
     updateFooter('ошибка: ' + e.message);
+  }
+};
+
+// === СБОРКА ZIP АРХИВА БЕЗ СТОРОННИХ БИБЛИОТЕК ===
+const ZIP_CRC = new Uint32Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i;
+  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  ZIP_CRC[i] = c >>> 0;
+}
+function crc32Zip(u8) {
+  let c = 0xffffffff;
+  for (let i = 0; i < u8.length; i++) c = ZIP_CRC[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function createZipBlob(entries) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const centralDir = [];
+  let offset = 0;
+  const usedNames = new Set();
+
+  for (const item of entries) {
+    let name = item.name;
+    let counter = 2;
+    while (usedNames.has(name.toLowerCase())) {
+      const dot = item.name.lastIndexOf('.');
+      name = dot > 0
+        ? `${item.name.slice(0, dot)} (${counter})${item.name.slice(dot)}`
+        : `${item.name} (${counter})`;
+      counter++;
+    }
+    usedNames.add(name.toLowerCase());
+
+    const nameBytes = enc.encode(name);
+    const data = item.bytes;
+    const crc = crc32Zip(data);
+
+    const lfh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lfh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lfh.set(nameBytes, 30);
+
+    parts.push(lfh, data);
+
+    const cdh = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(cdh.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    cdh.set(nameBytes, 46);
+
+    centralDir.push(cdh);
+    offset += lfh.length + data.length;
+  }
+
+  const cdSize = centralDir.reduce((s, b) => s + b.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...parts, ...centralDir, eocd], { type: 'application/zip' });
+}
+
+$('downloadZipBtn').onclick = async () => {
+  if (tracks.length < 2) return;
+  saveCurrentTrackState();
+  updateFooter('сборка архива...');
+
+  try {
+    const entries = [];
+    for (const t of tracks) {
+      const { blob, outName } = await buildTrackOutput(t);
+      entries.push({ name: outName, bytes: new Uint8Array(await blob.arrayBuffer()) });
+    }
+
+    const zipBlob = createZipBlob(entries);
+    const rawAlbum = $('sideAlbumInput').value.trim()
+      || $('album').value.trim()
+      || (tracks.find(t => (t.fields.album || '').trim())?.fields.album || '')
+      || 'album';
+    const zipName = rawAlbum.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '') || 'album';
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = `${zipName}.zip`;
+    a.click();
+    updateFooter(`архив ${zipName}.zip готов`);
+  } catch (e) {
+    updateFooter('ошибка архива: ' + e.message);
   }
 };
 
