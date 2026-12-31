@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>redaktor tegov</title>
+  <meta name="description" content="редактор аудио-тегов и обложек для mp3, ogg, opus и flac">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="redaktor tegov">
+  <meta property="og:description" content="редактор аудио-тегов и обложек для mp3, ogg, opus и flac">
+  <meta property="og:url" content="https://krasnylok.github.io/fun/musictag.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="redaktor tegov">
+  <meta name="twitter:description" content="редактор аудио-тегов и обложек для mp3, ogg, opus и flac">
   <style>
     :root {
       --bg: #000000;
@@ -266,17 +274,6 @@
       font-size: 14px;
       letter-spacing: -0.01em;
     }
-    .badge {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      padding: 2px 6px;
-      background: var(--field);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      display: none;
-    }
-    .badge.show { display: inline-block; }
     .theme-btn {
       width: auto;
       padding: 5px 10px;
@@ -580,6 +577,66 @@
       display: none;
     }
 
+    /* Предпросмотр ссылки в блоке релиза */
+    .url-preview {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      background: var(--field);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .url-preview.show {
+      display: flex;
+    }
+    .url-preview:hover {
+      border-color: var(--border-strong);
+      background: var(--field-hover);
+    }
+    .url-preview-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .url-preview-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+    .url-preview-text {
+      min-width: 0;
+      flex: 1;
+    }
+    .url-preview-host {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .url-preview-full {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .url-preview-ext {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
     /* Макросы нумерации */
     .macro-bar {
       display: flex;
@@ -733,8 +790,7 @@
   <main class="main-area">
     <div class="bar">
       <div class="brand">
-        <span>redaktor tegov</span>
-        <span class="badge" id="fmtBadge"></span>
+        <span>redaktor tegov v1.2p</span>
       </div>
       <button class="theme-btn" id="themeBtn">тема: тёмная</button>
     </div>
@@ -829,6 +885,16 @@
           <input id="isrc" placeholder="isrc">
           <input id="url" placeholder="ссылка или сайт">
         </div>
+        <a class="url-preview" id="urlPreview" target="_blank" rel="noopener noreferrer">
+          <div class="url-preview-main">
+            <img class="url-preview-icon" id="urlPreviewIcon" alt="">
+            <div class="url-preview-text">
+              <div class="url-preview-host" id="urlPreviewHost"></div>
+              <div class="url-preview-full" id="urlPreviewFull"></div>
+            </div>
+          </div>
+          <span class="url-preview-ext">↗</span>
+        </a>
       </div>
 
       <div class="section-head">
@@ -915,6 +981,35 @@ $('rightsToggle').onclick = () => {
   applyRightsCollapsed(collapsed);
   localStorage.setItem('redaktor_rights_collapsed', collapsed ? '1' : '0');
 };
+
+// Предпросмотр ссылки в поле URL
+function updateUrlPreview() {
+  const raw = $('url').value.trim();
+  const box = $('urlPreview');
+  if (!raw || activeIdx < 0) {
+    box.classList.remove('show');
+    return;
+  }
+  const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const parsed = new URL(normalized);
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      box.classList.remove('show');
+      return;
+    }
+    box.href = parsed.href;
+    $('urlPreviewHost').textContent = parsed.hostname.replace(/^www\./, '');
+    $('urlPreviewFull').textContent = parsed.href;
+    const icon = $('urlPreviewIcon');
+    icon.style.display = 'block';
+    icon.src = `${parsed.origin}/favicon.ico`;
+    icon.onerror = () => { icon.style.display = 'none'; };
+    box.classList.add('show');
+  } catch (e) {
+    box.classList.remove('show');
+  }
+}
+$('url').addEventListener('input', updateUrlPreview);
 
 function updateFooter(statusText) {
   if (statusText !== undefined) currentStatus = statusText;
@@ -1144,10 +1239,8 @@ function selectTrack(idx, autoPlay = false) {
   coverPos = { ...t.coverPos };
   coverMoved = t.coverMoved;
 
-  $('fmtBadge').textContent = t.ext;
-  $('fmtBadge').classList.add('show');
-
   FIELDS.forEach(k => $(k).value = t.fields[k] || '');
+  updateUrlPreview();
 
   audio.pause();
   setPlayState(false);
@@ -1182,6 +1275,7 @@ function removeTrack(idx) {
     coverPos = { x: 50, y: 50 };
     coverMoved = false;
     FIELDS.forEach(k => $(k).value = '');
+    updateUrlPreview();
     renderCover();
     audio.pause();
     audio.removeAttribute('src');
@@ -1189,7 +1283,6 @@ function removeTrack(idx) {
     $('curTime').textContent = '0:00';
     $('durTime').textContent = '0:00';
     $('seekFill').style.width = '0%';
-    $('fmtBadge').classList.remove('show');
     setEditorEnabled(false);
     updateFooter('ожидание файла');
     renderTrackList();
@@ -1340,7 +1433,6 @@ function drawOscilloscope() {
         sum += (waveData[start + j] - 128) / 128;
       }
       const raw = sum / step;
-      // Нелинейное усиление тихих и средних сигналов для высокой чувствительности
       const boosted = Math.sign(raw) * Math.pow(Math.abs(raw), 0.72) * 2.6;
       const edgeFade = Math.pow(Math.sin((i / (VIZ_POINTS - 1)) * Math.PI), 0.65);
       target = Math.max(-1, Math.min(1, boosted)) * edgeFade;
@@ -1553,6 +1645,7 @@ $('clearCoverBtn').onclick = () => {
 
 $('clearAllBtn').onclick = () => {
   FIELDS.forEach(k => $(k).value = '');
+  updateUrlPreview();
   coverData = null;
   coverPos = { x: 50, y: 50 };
   coverMoved = false;
